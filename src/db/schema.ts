@@ -114,8 +114,9 @@ export const accounts = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     accountId: text("account_id").notNull(),
     providerId: text("provider_id").notNull(),
-    // Better Auth 1.7: account identity is scoped by issuer.
-    issuer: text("issuer").notNull(),
+    // Legacy 1.7.0–1.7.2 column, retained to preserve existing data. Newer
+    // Better Auth keys accounts by providerId/accountId and no longer writes it.
+    issuer: text("issuer"),
     accessToken: text("access_token"),
     refreshToken: text("refresh_token"),
     idToken: text("id_token"),
@@ -134,7 +135,7 @@ export const accounts = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [uniqueIndex("accounts_issuer_account_id_idx").on(t.issuer, t.accountId)],
+  (t) => [uniqueIndex("accounts_provider_account_id_idx").on(t.providerId, t.accountId)],
 );
 
 export const verifications = pgTable("verifications", {

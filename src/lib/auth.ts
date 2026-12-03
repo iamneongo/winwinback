@@ -2,6 +2,7 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { expo } from "@better-auth/expo";
 import { db } from "@/db";
 import { users, sessions, accounts, verifications } from "@/db/schema";
 import { sendEmail, emailLayout } from "@/lib/email";
@@ -28,6 +29,7 @@ const socialProviders =
     : undefined;
 
 export const auth = betterAuth({
+  trustedOrigins: ["winwinback://", "winwinback://*", ...(process.env.NODE_ENV === "development" ? ["exp://", "exp://**", "exps://", "exps://**"] : [])],
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
   // Database errors from the adapter can include bound values such as the
@@ -138,5 +140,5 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [nextCookies()],
+  plugins: [expo(), nextCookies()],
 });

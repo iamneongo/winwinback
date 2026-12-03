@@ -53,3 +53,10 @@ temp/
 output/
 .article-studio-backups/
 storage/
+
+# Expo local state and generated native projects
+mobile/.expo/
+mobile/android/
+mobile/ios/
+mobile/.env.*
+!mobile/.env.example
