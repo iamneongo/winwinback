@@ -6,9 +6,11 @@ import {
   eq,
   getTableColumns,
   ilike,
+  inArray,
   gte,
   lte,
   isNotNull,
+  isNull,
   or,
   sql,
 } from "drizzle-orm";
@@ -17,11 +19,13 @@ import { db } from "@/db";
 import {
   affiliateLinks,
   bankAccounts,
+  linkClicks,
   luckyDrawPeriods,
   luckyDrawTickets,
   orders,
   walletTransactions,
   withdrawals,
+  users,
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
@@ -31,6 +35,7 @@ import {
   formatVnd,
 } from "@/lib/config";
 import { privacySections, termsSections } from "@/components/policy/content";
+import { listMissions } from "@/lib/missions/definitions";
 import {
   ensureReferralCode,
   getMissionState,
@@ -41,6 +46,8 @@ import {
   getNotificationsPage,
   markAllRead,
   markNotificationRead,
+  notificationTypes,
+  type NotificationType,
 } from "@/lib/notifications";
 import { getFundBalance } from "@/lib/lucky-draw/service";
 import { periodPrizePool } from "@/lib/lucky-draw/funding";
@@ -88,10 +95,10 @@ export async function GET(request: Request, context: Context) {
     const { resource } = await context.params;
     const query = new URL(request.url).searchParams;
     const requestedPage = mobilePage(query.get("page"));
-    const pageInfo = (total: number) => {
-      const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const pageInfo = (total: number, size = PAGE_SIZE) => {
+      const pages = Math.max(1, Math.ceil(total / size));
       const page = Math.min(requestedPage, pages);
-      return { total, pages, page, offset: (page - 1) * PAGE_SIZE };
+      return { total, pages, page, offset: (page - 1) * size };
     };
     const publicUser = {
       id: user.id,
@@ -122,7 +129,10 @@ export async function GET(request: Request, context: Context) {
         return json({
           title:
             kind === "privacy" ? "Chính sách bảo mật" : "Điều khoản sử dụng",
-          description: "Win-Win Back",
+          description:
+            kind === "privacy"
+              ? "Cách Win-Win Back thu thập, sử dụng và bảo vệ dữ liệu của bạn."
+              : "Vui lòng đọc kỹ trước khi sử dụng dịch vụ Win-Win Back.",
           sections: kind === "privacy" ? privacySections : termsSections,
         });
       if (kind === "faq")
@@ -148,42 +158,61 @@ export async function GET(request: Request, context: Context) {
             },
             {
               heading: "Mời bạn được thưởng như thế nào?",
-              body: "Chia sẻ link giới thiệu trong mục Nhiệm vụ nhận quà. Điều kiện và phần thưởng đang áp dụng được hiển thị trong mục Nhiệm vụ.",
+              body: "Chia sẻ link giới thiệu trong mục Nhiệm vụ nhận quà. Khi bạn được mời đăng ký và xác minh email, bạn đạt các mốc thưởng và nhận tiền vào ví.",
             },
           ],
         });
-      if (kind === "activity")
+      if (kind === "activity") {
+        const missions = await listMissions();
+        const invite = missions.find((mission) => mission.kind === "referral");
+        const firstOrder = missions.find(
+          (mission) => mission.key === "first_order",
+        );
         return json({
           title: "Chính sách hoạt động",
           description:
-            "Cách tính tiền hoàn, quỹ rút thăm, thời gian và rút tiền.",
+            "Cách Win-Win Back tính tiền hoàn, quỹ rút thăm, mốc thời gian, rút tiền và phần thưởng giới thiệu.",
           sections: [
             {
               heading: "Tỷ lệ hoàn tiền",
-              body: `Khi đơn hoàn tất và sàn ghi nhận hoa hồng, ${Math.round(cashbackRate * 100)}% phần hoa hồng đó được hoàn về ví. Tỷ lệ tính trên hoa hồng, không tính trên giá trị đơn.`,
+              body: `Bạn mua sắm như bình thường trên TikTok Shop / Shopee qua link của Win-Win Back. Khi đơn hoàn tất và sàn ghi nhận hoa hồng, chúng tôi hoàn ${Math.round(cashbackRate * 100)}% phần hoa hồng đó về ví của bạn. Bạn không mất thêm bất kỳ khoản phí nào — vẫn thanh toán đúng giá trên sàn và dùng được voucher/mã giảm giá của sàn.`,
             },
             {
               heading: "Quỹ rút thăm may mắn",
-              body: `${Math.round(prizeFundRate * 100)}% hoa hồng của mỗi đơn hợp lệ được góp vào quỹ rút thăm. Bạn không bị trừ tiền hoàn trong ví.`,
+              body: `Với mỗi đơn hợp lệ, ${Math.round(prizeFundRate * 100)}% hoa hồng affiliate sàn ghi nhận được góp vào quỹ rút thăm may mắn. Tỷ lệ này tính trên hoa hồng thực tế, không tính trên giá trị đơn hàng; bạn không bị trừ tiền hoàn trong ví.`,
             },
             {
               heading: "Mốc thời gian ghi nhận (T+)",
-              body: "Tiền chỉ cộng vào ví khi đơn hoàn tất và sàn đã đối soát hoa hồng, thường sau thời gian đổi trả. Mỗi sàn và sản phẩm có thời gian khác nhau.",
+              body: "Tiền hoàn đi qua các trạng thái: Chờ duyệt → Đã xác nhận → Hoàn tất. Tiền chỉ được cộng vào ví khi đơn Hoàn tất và sàn đã đối soát hoa hồng cho đơn đó (thường sau khi hết thời gian đổi/trả hàng của sàn). Mỗi sàn và loại sản phẩm có thời gian đối soát khác nhau, nên mốc T+ có thể chênh lệch giữa các đơn.",
             },
             {
               heading: "Rút tiền",
-              body: `Mức rút tối thiểu ${formatVnd(minWithdrawal)}. Khoản tiền được giữ khi gửi yêu cầu; quản trị viên duyệt và chuyển khoản. Nếu từ chối, tiền được hoàn về ví.`,
+              body: `Số dư khả dụng trong ví có thể rút về tài khoản ngân hàng của bạn. Số tiền rút tối thiểu mỗi lần là ${formatVnd(minWithdrawal)}. Sau khi gửi yêu cầu, khoản tiền được giữ lại và chờ quản trị viên duyệt & chuyển khoản; nếu bị từ chối, tiền được hoàn lại vào ví.`,
             },
             {
-              heading: "Giới thiệu bạn bè & nhiệm vụ",
-              body: "Điều kiện và phần thưởng hiện tại nằm trong mục Nhiệm vụ nhận quà. Nhiệm vụ cần bằng chứng chỉ được cộng thưởng sau khi quản trị viên kiểm tra và duyệt.",
+              heading: "Giới thiệu bạn bè (referral) & nhiệm vụ",
+              body: [
+                invite
+                  ? "Chia sẻ link giới thiệu của bạn trong mục Nhiệm vụ nhận quà. Nếu người được mời phát sinh đơn hợp lệ trong 60 ngày sau khi tham gia, phần thưởng được cộng vào ví của cả hai người:"
+                  : "Chương trình mời bạn nhận thưởng hiện chưa mở. Các nhiệm vụ đang hoạt động được hiển thị trong mục Nhiệm vụ nhận quà.",
+                invite
+                  ? `Mỗi bạn đủ điều kiện: +${formatVnd(invite.reward)} cho mỗi bên, không giới hạn số bạn.`
+                  : null,
+                firstOrder
+                  ? `Đơn đầu tiên hoàn tất và qua T+3: +${formatVnd(firstOrder.reward)}.`
+                  : null,
+                "Các nhiệm vụ cần bằng chứng (như bài đăng nhóm và video) chỉ được cộng thưởng sau khi quản trị viên kiểm tra và duyệt.",
+              ]
+                .filter(Boolean)
+                .join("\n\n"),
             },
             {
               heading: "Chống gian lận",
-              body: "Chỉ chi hoàn tiền cho đơn có thật và phát sinh hoa hồng được sàn xác nhận. Tạo đơn hoặc tài khoản ảo để trục lợi có thể bị từ chối duyệt và khoá tài khoản.",
+              body: "Win-Win Back chỉ chi hoàn tiền cho các đơn có thật và đã phát sinh hoa hồng được sàn xác nhận. Các hành vi tạo đơn ảo, tài khoản ảo để trục lợi phần thưởng có thể bị từ chối duyệt và khoá tài khoản.",
             },
           ],
         });
+      }
       return json({ error: "Không tìm thấy nội dung" }, 404);
     }
     const orderFields = {
@@ -194,6 +223,7 @@ export async function GET(request: Request, context: Context) {
       orderAmount: orders.orderAmount,
       cashbackAmount: orders.cashbackAmount,
       commissionAmount: orders.commissionAmount,
+      cashbackCreditedAt: orders.cashbackCreditedAt,
       status: orders.status,
       orderedAt: orders.orderedAt,
     };
@@ -267,6 +297,60 @@ export async function GET(request: Request, context: Context) {
       });
     }
     if (resource === "orders") {
+      // Same unfiltered 100-order snapshot and pending-click hint as the web page.
+      const summaryRows = await db
+        .select({ status: orders.status, cashback: orders.cashbackAmount })
+        .from(orders)
+        .where(eq(orders.userId, user.id))
+        .orderBy(desc(orders.orderedAt))
+        .limit(100);
+      const pendingRows = await db
+        .select({
+          platform: linkClicks.platform,
+          clickedAt: linkClicks.clickedAt,
+          title: affiliateLinks.title,
+          originalUrl: affiliateLinks.originalUrl,
+        })
+        .from(linkClicks)
+        .leftJoin(affiliateLinks, eq(linkClicks.linkId, affiliateLinks.id))
+        .where(
+          and(
+            eq(linkClicks.userId, user.id),
+            isNull(linkClicks.attributedOrderId),
+            sql`${linkClicks.clickedAt} > now() - interval '3 days'`,
+          ),
+        )
+        .orderBy(desc(linkClicks.clickedAt))
+        .limit(20);
+      const pendingClicks = Array.from(
+        new Map(
+          pendingRows.map((row) => [
+            row.originalUrl ?? row.clickedAt.toISOString(),
+            row,
+          ]),
+        ).values(),
+      )
+        .slice(0, 5)
+        .map(({ platform, clickedAt, title }) => ({
+          platform,
+          clickedAt,
+          title,
+        }));
+      const waiting = summaryRows.filter((row) => row.status === "pending");
+      const completed = summaryRows.filter((row) => row.status === "completed");
+      const summary = {
+        total: summaryRows.length,
+        waiting: waiting.length,
+        processing: summaryRows.filter((row) => row.status === "confirmed")
+          .length,
+        completed: completed.length,
+        waitingCashback: waiting.reduce((sum, row) => sum + row.cashback, 0),
+        completedCashback: completed.reduce(
+          (sum, row) => sum + row.cashback,
+          0,
+        ),
+        totalCashback: summaryRows.reduce((sum, row) => sum + row.cashback, 0),
+      };
       const conditions = [eq(orders.userId, user.id)];
       const status = z
         .enum(["pending", "confirmed", "completed", "cancelled"])
@@ -302,6 +386,8 @@ export async function GET(request: Request, context: Context) {
       const info = pageInfo(total);
       return json({
         ...info,
+        summary,
+        pendingClicks,
         items: await db
           .select(orderFields)
           .from(orders)
@@ -311,10 +397,61 @@ export async function GET(request: Request, context: Context) {
           .offset(info.offset),
       });
     }
+    if (resource === "link") {
+      const code = query.get("code")?.slice(0, 100);
+      if (!code) return json({ error: "Thiếu mã link." }, 400);
+      const [link] = await db
+        .select({
+          id: affiliateLinks.id,
+          shortCode: affiliateLinks.shortCode,
+          title: affiliateLinks.title,
+          platform: affiliateLinks.platform,
+          originalUrl: affiliateLinks.originalUrl,
+          clicks: affiliateLinks.clicks,
+          articleStatus: affiliateLinks.articleStatus,
+          articleSlug: affiliateLinks.articleSlug,
+          articleUpdatedAt: affiliateLinks.articleUpdatedAt,
+          articlePreview: affiliateLinks.articlePreview,
+          createdAt: affiliateLinks.createdAt,
+        })
+        .from(affiliateLinks)
+        .where(
+          and(
+            eq(affiliateLinks.userId, user.id),
+            eq(affiliateLinks.shortCode, code),
+          ),
+        )
+        .limit(1);
+      if (!link) return json({ error: "Không tìm thấy link." }, 404);
+      const relatedOrders = await db
+        .select(orderFields)
+        .from(orders)
+        .where(and(eq(orders.userId, user.id), eq(orders.linkId, link.id)))
+        .orderBy(desc(orders.orderedAt))
+        .limit(50);
+      return json({ link, orders: relatedOrders });
+    }
     if (resource === "links" || resource === "articles") {
       const conditions = [eq(affiliateLinks.userId, user.id)];
       if (resource === "articles")
         conditions.push(isNotNull(affiliateLinks.articleStatus));
+      const platform = query.get("platform");
+      if (platform === "shopee" || platform === "tiktok")
+        conditions.push(eq(affiliateLinks.platform, platform));
+      const articleStatus = query.get("status");
+      if (
+        resource === "articles" &&
+        articleStatus &&
+        [
+          "queued",
+          "fetching_product",
+          "generating",
+          "published",
+          "failed",
+          "unavailable",
+        ].includes(articleStatus)
+      )
+        conditions.push(eq(affiliateLinks.articleStatus, articleStatus));
       const search = query.get("q")?.trim().slice(0, 150);
       if (search)
         conditions.push(
@@ -328,7 +465,18 @@ export async function GET(request: Request, context: Context) {
         .select({ total: count() })
         .from(affiliateLinks)
         .where(where);
-      const info = pageInfo(total);
+      const size = resource === "links" ? 8 : 12;
+      const info = pageInfo(total, size);
+      const sortMap = {
+        title: affiliateLinks.title,
+        clicks: affiliateLinks.clicks,
+        createdAt: affiliateLinks.createdAt,
+        articleStatus: affiliateLinks.articleStatus,
+      };
+      const requestedSort = query.get("sort") ?? "createdAt";
+      const sortColumn = Object.hasOwn(sortMap, requestedSort)
+        ? sortMap[requestedSort as keyof typeof sortMap]
+        : affiliateLinks.createdAt;
       return json({
         ...info,
         items: await db
@@ -345,8 +493,11 @@ export async function GET(request: Request, context: Context) {
           })
           .from(affiliateLinks)
           .where(where)
-          .orderBy(desc(affiliateLinks.createdAt))
-          .limit(PAGE_SIZE)
+          .orderBy(
+            query.get("dir") === "asc" ? asc(sortColumn) : desc(sortColumn),
+            desc(affiliateLinks.createdAt),
+          )
+          .limit(size)
           .offset(info.offset),
       });
     }
@@ -383,18 +534,14 @@ export async function GET(request: Request, context: Context) {
       ]);
       const txPage = pageInfo(txCount[0].total);
       const wdPage = pageInfo(wdCount[0].total);
-      const {
-        userId: _txUser,
-        orderId: _order,
-        ...txFields
-      } = getTableColumns(walletTransactions);
+      const { userId: _txUser, ...txFields } =
+        getTableColumns(walletTransactions);
       const {
         userId: _wdUser,
         note: _note,
         ...wdFields
       } = getTableColumns(withdrawals);
       void _txUser;
-      void _order;
       void _wdUser;
       void _note;
       const [items, requests, bankAccount] = await Promise.all([
@@ -437,7 +584,13 @@ export async function GET(request: Request, context: Context) {
         await getNotificationsPage(
           user.id,
           requestedPage,
-          query.get("filter") === "unread" ? "unread" : "all",
+          query.get("filter") === "unread"
+            ? "unread"
+            : notificationTypes.includes(
+                  query.get("filter") as NotificationType,
+                )
+              ? (query.get("filter") as NotificationType)
+              : "all",
         ),
       );
     if (resource === "draw") {
@@ -463,6 +616,7 @@ export async function GET(request: Request, context: Context) {
               name: luckyDrawPeriods.name,
               winningNumber: luckyDrawPeriods.winningNumber,
               paidOut: luckyDrawPeriods.paidOut,
+              exactMatch: luckyDrawPeriods.exactMatch,
               drawnAt: luckyDrawPeriods.drawnAt,
             })
             .from(luckyDrawPeriods)
@@ -482,7 +636,44 @@ export async function GET(request: Request, context: Context) {
             .where(eq(luckyDrawTickets.userId, user.id)),
         ]);
       const nextPeriod =
-        periods.find((period) => period.endAt.getTime() > Date.now()) ?? null;
+        periods.find(
+          (period) =>
+            period.startAt.getTime() <= Date.now() &&
+            period.endAt.getTime() > Date.now(),
+        ) ??
+        periods.find((period) => period.startAt.getTime() > Date.now()) ??
+        periods.at(-1) ??
+        null;
+      const winners = results.length
+        ? await db
+            .select({
+              periodId: luckyDrawTickets.periodId,
+              number: luckyDrawTickets.number,
+              name: users.name,
+            })
+            .from(luckyDrawTickets)
+            .innerJoin(users, eq(luckyDrawTickets.userId, users.id))
+            .where(
+              and(
+                inArray(
+                  luckyDrawTickets.periodId,
+                  results.map((result) => result.id),
+                ),
+                eq(luckyDrawTickets.isWinner, true),
+              ),
+            )
+        : [];
+      const publicWinners = winners.map((winner) => {
+        const parts = winner.name.trim().split(/\s+/);
+        const name =
+          parts.length > 1
+            ? `${parts[0]} ${parts
+                .slice(1)
+                .map((part) => `${part[0]}.`)
+                .join(" ")}`
+            : `${parts[0]?.[0] ?? "?"}***`;
+        return { periodId: winner.periodId, number: winner.number, name };
+      });
       const info = pageInfo(ticketCount[0].total);
       const tickets = await db
         .select({
@@ -497,8 +688,43 @@ export async function GET(request: Request, context: Context) {
         .orderBy(desc(luckyDrawTickets.createdAt))
         .limit(PAGE_SIZE)
         .offset(info.offset);
+      const currentTickets = await db
+        .select({ id: luckyDrawTickets.id, number: luckyDrawTickets.number })
+        .from(luckyDrawTickets)
+        .where(
+          and(
+            eq(luckyDrawTickets.userId, user.id),
+            isNull(luckyDrawTickets.periodId),
+          ),
+        )
+        .orderBy(desc(luckyDrawTickets.createdAt))
+        .limit(8);
+      const pastTickets = await db
+        .select({
+          id: luckyDrawTickets.id,
+          number: luckyDrawTickets.number,
+          isWinner: luckyDrawTickets.isWinner,
+          prizeAmount: luckyDrawTickets.prizeAmount,
+          periodName: luckyDrawPeriods.name,
+        })
+        .from(luckyDrawTickets)
+        .leftJoin(
+          luckyDrawPeriods,
+          eq(luckyDrawTickets.periodId, luckyDrawPeriods.id),
+        )
+        .where(
+          and(
+            eq(luckyDrawTickets.userId, user.id),
+            isNotNull(luckyDrawTickets.periodId),
+          ),
+        )
+        .orderBy(desc(luckyDrawTickets.createdAt))
+        .limit(3);
       return json({
         fund,
+        fundRatePercent: Math.round(prizeFundRate * 100),
+        currentTickets,
+        pastTickets,
         advertisedPot: nextPeriod
           ? periodPrizePool(
               nextPeriod.adminContribution,
@@ -517,7 +743,12 @@ export async function GET(request: Request, context: Context) {
             }
           : null,
         tickets: { ...info, items: tickets },
-        results,
+        results: results.map((result) => ({
+          ...result,
+          winners: publicWinners
+            .filter((winner) => winner.periodId === result.id)
+            .map(({ name, number }) => ({ name, number })),
+        })),
       });
     }
     return json({ error: "Không tìm thấy chức năng" }, 404);

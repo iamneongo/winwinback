@@ -9,6 +9,7 @@ test("customer API returns JSON 401 without redirecting or exposing account data
     "account",
     "orders",
     "links",
+    "link?code=not-owned",
     "articles",
     "wallet",
     "withdrawal",
