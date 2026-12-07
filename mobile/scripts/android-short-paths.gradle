@@ -1,0 +1,14 @@
+// Keep C++ object paths within the limit of Windows native build tools.
+allprojects {
+  afterEvaluate { project ->
+    def android = project.extensions.findByName('android')
+    if (android != null) {
+      android.defaultConfig.externalNativeBuild.cmake.arguments.add('-DCMAKE_OBJECT_PATH_MAX=240')
+      if (System.getProperty('os.name').toLowerCase().contains('windows') &&
+          project.name == 'expo-modules-core') {
+        android.externalNativeBuild.cmake.buildStagingDirectory =
+          new File(System.getenv('TEMP'), 'wwb-cxx/' + project.name)
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+# Proof image optimization and password drawer
+
+- Evidence selection no longer requests an original base64 copy or rejects original images over 2 MB. `optimizeProofImage` downsamples decoding to at most 2200 px per side, exports JPEG and checks the exact decoded byte count. It progressively adjusts JPEG quality and image dimensions toward a 1.5 MB upload budget, keeping requests within the existing mobile API limit. The original photo is untouched.
+- The proof drawer shows an optimization spinner and prevents submission/removal/dismissal while image processing is active. Its upload button no longer displays a size requirement. The native module loads on demand so older development clients can still open the app before installing the update.
+- Added SDK-compatible `expo-image-manipulator` 58.0.16. Existing Android development builds need an updated APK to include the module; Reload alone cannot add native code.
+- Profile password change uses the shared bottom drawer. Current/new/confirmation fields remain secure, show/hide controls work as before, the update action stays in the footer and dismissal clears entered values. Other-session revocation is preserved. No real account password was changed during QA.
+
+TypeScript and ESLint passed after implementation. Browser QA used local fixtures and a 2400×1800 PNG of 12,984,828 bytes; the image passed the JPEG/maximum-dimensions/upload-budget assertions before the fixture submission. Drawer bounds and validation were exercised at small portrait and landscape sizes. Browser QA does not verify Android device rendering or the native image-picker implementation.
+
+Final browser run: optimized JPEG 1,480,953 bytes, 2200×1650; fixture upload, password validation and responsive drawer checks passed without page or console errors during the test. The Android ARM64 development APK built successfully, passed `apksigner verify`, contains `ExpoImageManipulator` in its dex files and was served with HTTP 200 and the expected 98,154,823-byte Content-Length. No physical Android device was attached for installation testing.

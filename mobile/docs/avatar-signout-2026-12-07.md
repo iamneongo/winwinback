@@ -1,0 +1,6 @@
+# Better Auth avatar and logout confirmation
+
+- Header and profile share `UserAvatar`, using `authClient.useSession().data.user.image`. The existing Better Auth session supplies the Google image; no additional API or native dependency is needed. The mobile account API's reduced user contract does not need to carry a duplicate image field.
+- Images use HTTPS, a circular crop and the original 40/56 px sizes. Missing/failed images retain the user's initial. A changed image URI can load independently of a previous failed URI. Profile-name editing is preserved; this does not overwrite local names with Google profile data or backfill missing server images.
+- `ConfirmDialog` replaces the native logout alert. It matches app typography/buttons, supports cancel/backdrop/back, locks dismissal during the request and keeps server errors visible for retry. Logout is guarded against concurrent duplicate requests.
+- TypeScript and targeted ESLint passed. Fixture preview tests covered two loaded avatars, missing/broken image fallback, cancellation without a logout request, failed logout/retry, successful logout, and dialog bounds at 320×568 and 844×390. Test images and accounts were local fixtures; no real account was logged out. Screenshots: `output/mobile-signout-confirm.png`, `output/mobile-google-avatar-preview.png`.
