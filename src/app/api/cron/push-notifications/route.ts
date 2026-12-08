@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { processMobilePush } from "@/lib/mobile/push";
+import { mobilePushErrorCode, processMobilePush } from "@/lib/mobile/push";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 export async function GET(request: Request) {
@@ -14,7 +14,10 @@ export async function GET(request: Request) {
     return new Response("Unauthorized", { status: 401 });
   try {
     return Response.json(await processMobilePush());
-  } catch {
-    return Response.json({ error: "Push worker unavailable" }, { status: 503 });
+  } catch (error) {
+    return Response.json(
+      { error: "Push worker unavailable", code: mobilePushErrorCode(error) },
+      { status: 503 },
+    );
   }
 }

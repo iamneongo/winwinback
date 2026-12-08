@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Client } from "pg";
+import { mobilePushSchemaSql } from "../src/lib/mobile/push-schema";
+import { randomUUID } from "node:crypto";
 import {
   pushDeliverySql,
   pushPendingSql,
@@ -96,6 +98,91 @@ test(
     } finally {
       await client.query("ROLLBACK").catch(() => {});
       await client.end();
+    }
+  },
+);
+
+test(
+  "bootstrap creates isolated push storage and session deletion cascades targets/outbox",
+  { skip: !process.env.DATABASE_URL },
+  async () => {
+    const client = new Client({ connectionString: process.env.DATABASE_URL });
+    await client.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SET LOCAL search_path TO pg_temp");
+      await client.query(
+        "CREATE TEMP TABLE users(id uuid PRIMARY KEY); CREATE TEMP TABLE sessions(id uuid PRIMARY KEY,user_id uuid REFERENCES users(id) ON DELETE CASCADE); CREATE TEMP TABLE notifications(id uuid PRIMARY KEY,user_id uuid REFERENCES users(id) ON DELETE CASCADE)",
+      );
+      await client.query(mobilePushSchemaSql);
+      await client.query(mobilePushSchemaSql);
+      const user = randomUUID(),
+        session = randomUUID(),
+        notification = randomUUID();
+      await client.query("INSERT INTO users VALUES($1)", [user]);
+      await client.query("INSERT INTO sessions VALUES($1,$2)", [session, user]);
+      await client.query("INSERT INTO notifications VALUES($1,$2)", [
+        notification,
+        user,
+      ]);
+      await client.query(
+        "INSERT INTO mobile_push_devices(installation_hash,user_id,session_id,platform) VALUES('test',$1,$2,'android')",
+        [user, session],
+      );
+      await client.query(
+        "INSERT INTO mobile_push_deliveries(notification_id,installation_hash) VALUES($1,'test')",
+        [notification],
+      );
+      await client.query("DELETE FROM sessions WHERE id=$1", [session]);
+      assert.equal(
+        (
+          await client.query(
+            "SELECT count(*)::int AS n FROM mobile_push_devices",
+          )
+        ).rows[0].n,
+        0,
+      );
+      assert.equal(
+        (
+          await client.query(
+            "SELECT count(*)::int AS n FROM mobile_push_deliveries",
+          )
+        ).rows[0].n,
+        0,
+      );
+      assert.equal(
+        (await client.query("SELECT count(*)::int AS n FROM notifications"))
+          .rows[0].n,
+        1,
+      );
+    } finally {
+      await client.query("ROLLBACK").catch(() => {});
+      await client.end();
+    }
+  },
+);
+
+test(
+  "transaction advisory locks serialize workers and release with the transaction",
+  { skip: !process.env.DATABASE_URL },
+  async () => {
+    const a = new Client({ connectionString: process.env.DATABASE_URL });
+    const b = new Client({ connectionString: process.env.DATABASE_URL });
+    await Promise.all([a.connect(), b.connect()]);
+    try {
+      await a.query("BEGIN");
+      await b.query("BEGIN");
+      const lock = "SELECT pg_try_advisory_xact_lock(20261208,99) AS locked";
+      assert.equal((await a.query(lock)).rows[0].locked, true);
+      assert.equal((await b.query(lock)).rows[0].locked, false);
+      await a.query("COMMIT");
+      assert.equal((await b.query(lock)).rows[0].locked, true);
+    } finally {
+      await Promise.all([
+        a.query("ROLLBACK").catch(() => {}),
+        b.query("ROLLBACK").catch(() => {}),
+      ]);
+      await Promise.all([a.end(), b.end()]);
     }
   },
 );

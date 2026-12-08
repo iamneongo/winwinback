@@ -1,11 +1,26 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { Client } from "pg";
-import { sql } from "drizzle-orm";
-import { db } from "@/db";
 import { pushErrorDisposition, pushRetryDelay } from "../../../shared/push";
 import { createPushGateway } from "./push-gateway";
 import { pushDeliverySql, pushPendingSql, pushQueueSql } from "./push-queries";
+import { mobilePushSchemaSql } from "./push-schema";
+
+let storageReady = false;
+export function mobilePushErrorCode(error: unknown): string {
+  const typeError = error instanceof TypeError;
+  for (
+    let depth = 0;
+    error && typeof error === "object" && depth < 5;
+    depth++
+  ) {
+    const value = error as { code?: unknown; cause?: unknown };
+    if (typeof value.code === "string" && /^[A-Z0-9_]{2,40}$/.test(value.code))
+      return value.code;
+    error = value.cause;
+  }
+  return typeError ? "TYPE_ERROR" : "UNKNOWN";
+}
 
 export function pushConfigured() {
   // Delivery still requires explicit opt-in for each authenticated installation.
@@ -16,10 +31,10 @@ export function installationHash(key: string) {
   return createHash("sha256").update(key).digest("hex");
 }
 
-export async function queueMobilePush() {
+async function queueMobilePush(client: Client) {
   // Also recovers an inbox insert whose immediate scheduling was interrupted.
   // Opt-in time prevents sending historical notifications after enabling again.
-  await db.execute(sql.raw(pushQueueSql));
+  await client.query(pushQueueSql);
 }
 
 type Delivery = {
@@ -41,20 +56,29 @@ export async function processMobilePush() {
     connectionString: process.env.DATABASE_URL,
     connectionTimeoutMillis: 8000,
   });
-  await client.connect();
+  let transaction = false;
   let locked = false;
   let processed = 0;
   const deadline = Date.now() + 70_000;
   const gateway = createPushGateway(fetch, process.env.EXPO_ACCESS_TOKEN);
+  let stage = "connect";
   try {
+    await client.connect();
+    await client.query("BEGIN");
+    transaction = true;
+    stage = "lock";
     locked =
       (
         await client.query<{ locked: boolean }>(
-          "SELECT pg_try_advisory_lock(20261208, 2) AS locked",
+          "SELECT pg_try_advisory_xact_lock(20261208, 3) AS locked",
         )
       ).rows[0]?.locked ?? false;
     if (!locked) return { enabled: true, processed };
-    await queueMobilePush();
+    stage = "bootstrap";
+    if (!storageReady) await client.query(mobilePushSchemaSql);
+    stage = "queue";
+    await queueMobilePush(client);
+    stage = "delivery";
     const rows = await client.query<Delivery>(pushPendingSql);
     for (const queued of rows.rows) {
       if (Date.now() > deadline) break;
@@ -116,12 +140,16 @@ export async function processMobilePush() {
       );
       processed++;
     }
+    stage = "commit";
+    await client.query("COMMIT");
+    transaction = false;
+    storageReady = true;
     return { enabled: true, processed };
+  } catch (error) {
+    console.error("[push] Failure", stage, mobilePushErrorCode(error));
+    throw error;
   } finally {
-    if (locked)
-      await client
-        .query("SELECT pg_advisory_unlock(20261208, 2)")
-        .catch(() => {});
+    if (transaction) await client.query("ROLLBACK").catch(() => {});
     await client.end();
   }
 }
@@ -140,8 +168,11 @@ export function startMobilePushWorker() {
     running = true;
     try {
       await processMobilePush();
-    } catch {
-      console.error("[push] Worker will retry on the next interval");
+    } catch (error) {
+      console.error(
+        "[push] Worker will retry on the next interval",
+        mobilePushErrorCode(error),
+      );
     } finally {
       running = false;
     }
