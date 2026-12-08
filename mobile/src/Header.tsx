@@ -23,7 +23,8 @@ export function CustomerHeader() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Win-Win Back — Tổng quan"
-          className="min-h-12 min-w-0 flex-1 justify-center active:opacity-70"
+          className="active:opacity-70"
+          style={{ minHeight: 48, minWidth: 168, flex: 1, justifyContent: "center" }}
           onPress={() =>
             navigation.navigate("Customer", { screen: "Overview" })
           }

@@ -78,9 +78,16 @@ export function Brand() {
   return (
     <View
       accessibilityLabel="Win-Win Back"
-      className="min-w-0 shrink flex-row items-center gap-2"
+      style={{
+        minWidth: 168,
+        minHeight: 32,
+        flexShrink: 0,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+      }}
     >
-      <Svg width={32} height={32} viewBox="0 0 48 48">
+      <Svg width={32} height={32} viewBox="0 0 48 48" style={{ flexShrink: 0 }}>
         <Path
           d="M6 36.5 17.5 23l7.4 6.7L37.8 11"
           fill="none"
@@ -98,7 +105,19 @@ export function Brand() {
           strokeWidth={7.5}
         />
       </Svg>
-      <Text className="shrink font-bold text-base text-ink">Win-Win Back</Text>
+      <Text
+        testID="brand-name"
+        maxFontSizeMultiplier={1.2}
+        style={{
+          flexShrink: 0,
+          fontFamily: "Arimo-Bold",
+          fontSize: 16,
+          lineHeight: 24,
+          color: "#0d315d",
+        }}
+      >
+        Win-Win Back
+      </Text>
     </View>
   );
 }

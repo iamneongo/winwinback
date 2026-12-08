@@ -19,7 +19,8 @@ import { apiUrl } from "./config";
 import { DataTable } from "./DataTable";
 import { SelectField } from "./Filters";
 import { openSite } from "./links";
-import { Button, Card, Notice, Pager, SectionHeader } from "./ui";
+import { Button, Card, Notice, Pager, Title } from "./ui";
+import { CloseButton } from "./CloseButton";
 
 export function LinksTable() {
   const navigation = useNavigation<CustomerNavigation>();
@@ -195,11 +196,10 @@ export function LinksTable() {
           >
             <View className="w-full max-w-[380px] self-center">
               <Card className="gap-3">
-                <SectionHeader
-                  title="Thao tác link"
-                  action="Đóng"
-                  onPress={() => setSelected(null)}
-                />
+                <View className="flex-row items-center justify-between gap-3">
+                  <Title>Thao tác link</Title>
+                  <CloseButton label="Đóng thao tác link" onPress={() => setSelected(null)} />
+                </View>
                 <Button
                   secondary
                   title={

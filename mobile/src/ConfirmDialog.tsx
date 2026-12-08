@@ -8,6 +8,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MotionModal } from "./MotionModal";
 import { Button, Notice } from "./ui";
+import { CloseButton } from "./CloseButton";
 
 export function ConfirmDialog({
   open,
@@ -71,27 +72,25 @@ export function ConfirmDialog({
             keyboardShouldPersistTaps="handled"
           >
             <View className="gap-2">
-              <Text
-                accessibilityRole="header"
-                className="font-bold text-xl leading-7 text-ink"
-              >
-                {title}
-              </Text>
+              <View className="flex-row items-start gap-3">
+                <Text
+                  accessibilityRole="header"
+                  className="min-w-0 flex-1 pt-2 font-bold text-xl leading-7 text-ink"
+                >
+                  {title}
+                </Text>
+                <CloseButton
+                  label={cancelLabel === "Hủy" ? "Đóng xác nhận" : cancelLabel}
+                  onPress={cancel}
+                  disabled={pending}
+                />
+              </View>
               <Text className="font-sans text-sm leading-6 text-muted">
                 {description}
               </Text>
             </View>
             <Notice error={error} />
             <View className="flex-row gap-3">
-              <View className="min-w-0 flex-1">
-                <Button
-                  title={cancelLabel}
-                  compact
-                  secondary
-                  disabled={pending}
-                  onPress={cancel}
-                />
-              </View>
               <View className="min-w-0 flex-1">
                 <Button
                   title={confirmLabel}

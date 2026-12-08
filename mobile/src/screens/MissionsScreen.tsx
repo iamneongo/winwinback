@@ -253,15 +253,6 @@ export function MissionsScreen() {
           <View className="flex-row gap-3">
             <View className="min-w-0 flex-1">
               <Button
-                title="Hủy"
-                secondary
-                compact
-                disabled={mutation.pending || optimizingImage}
-                onPress={() => setMission(null)}
-              />
-            </View>
-            <View className="min-w-0 flex-1">
-              <Button
                 title="Gửi bằng chứng"
                 compact
                 pending={mutation.pending}

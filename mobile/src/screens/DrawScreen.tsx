@@ -440,12 +440,6 @@ export function DrawScreen() {
                 hoàn trả trước lúc quay sẽ mất phiếu tương ứng. Quỹ hiển thị
                 trước giờ quay là tạm tính.
               </Label>
-              <Button
-                compact
-                secondary
-                title="Đóng"
-                onPress={() => setRules(false)}
-              />
             </Card>
           </ScrollView>
         </SafeAreaView>

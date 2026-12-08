@@ -1,8 +1,9 @@
 import { TransactionRow, transactionLabels } from "../TransactionRow";
 import { BottomDrawer } from "../BottomDrawer";
+import { ConfirmDialog } from "../ConfirmDialog";
 import { FilterDrawer } from "../FilterDrawer";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Alert, Keyboard, Pressable, ScrollView, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, View } from "react-native";
 import {
   ArrowUpRight,
   Banknote,
@@ -74,6 +75,7 @@ function WithdrawalForm({
     onBusyChange?.(mutation.pending);
   }, [mutation.pending, onBusyChange]);
   const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState(false);
   async function send() {
     const result = await mutation.mutate(
       correction ? "correct-withdrawal" : "withdraw",
@@ -111,14 +113,7 @@ function WithdrawalForm({
       return;
     }
     Keyboard.dismiss();
-    Alert.alert(
-      correction ? "Gửi lại thông tin nhận tiền?" : "Xác nhận yêu cầu rút tiền",
-      `${correction ? money(correction.amount) : money(Number(amount))}\n${bank.bankName} · ${bank.bankAccount}\n${bank.accountHolder}`,
-      [
-        { text: "Hủy", style: "cancel" },
-        { text: "Xác nhận", onPress: () => void send() },
-      ],
-    );
+    setConfirming(true);
   }
   return (
     <View className="gap-3">
@@ -152,6 +147,18 @@ function WithdrawalForm({
         title={correction ? "Gửi lại thông tin" : "Yêu cầu rút tiền"}
         pending={mutation.pending}
         onPress={confirm}
+      />
+      <ConfirmDialog
+        open={confirming}
+        title={correction ? "Gửi lại thông tin nhận tiền?" : "Xác nhận yêu cầu rút tiền"}
+        description={`${correction ? money(correction.amount) : money(Number(amount))}\n${bank.bankName} · ${bank.bankAccount}\n${bank.accountHolder}`}
+        confirmLabel="Xác nhận"
+        pending={mutation.pending}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setConfirming(false);
+          void send();
+        }}
       />
     </View>
   );

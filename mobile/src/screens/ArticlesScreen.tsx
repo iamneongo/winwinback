@@ -206,18 +206,43 @@ export function ArticlesScreen() {
                     className="flex-row flex-wrap items-center gap-x-3 gap-y-1"
                   >
                     <View
-                      className={`self-start flex-row items-center gap-1 ${published ? "bg-[#eaf9df]" : failed ? "bg-[#fff1e9]" : "bg-[#eef6ff]"}`}
+                      testID={`article-status-${link.id}`}
+                      style={{
+                        alignSelf: "flex-start",
+                        flexDirection: "row",
+                        alignItems: "center",
+                        maxWidth: "100%",
+                        flexShrink: 1,
+                        gap: 4,
+                        paddingHorizontal: 8,
+                        paddingVertical: 4,
+                        borderRadius: 8,
+                        backgroundColor: published
+                          ? "#eaf9df"
+                          : failed
+                            ? "#fff1e9"
+                            : "#eef6ff",
+                      }}
                     >
-                      {published ? (
-                        <Check size={14} color="#28711a" />
-                      ) : (
-                        <Sparkles
-                          size={14}
-                          color={failed ? "#9a4b12" : "#215eaa"}
-                        />
-                      )}
+                      <View style={{ flexShrink: 0 }}>
+                        {published ? (
+                          <Check size={14} color="#28711a" />
+                        ) : (
+                          <Sparkles
+                            size={14}
+                            color={failed ? "#9a4b12" : "#215eaa"}
+                          />
+                        )}
+                      </View>
                       <Text
-                        className={`font-bold text-[10px] leading-4 ${published ? "text-[#28711a]" : failed ? "text-[#9a4b12]" : "text-[#215eaa]"}`}
+                        className="font-bold"
+                        style={{
+                          flexShrink: 1,
+                          minWidth: 0,
+                          fontSize: 11,
+                          lineHeight: 18,
+                          color: published ? "#28711a" : failed ? "#9a4b12" : "#215eaa",
+                        }}
                       >
                         {labels[link.articleStatus ?? ""] ??
                           "AI đang chuẩn bị bài viết…"}

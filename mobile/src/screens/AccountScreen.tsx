@@ -1,4 +1,5 @@
 import { ConfirmDialog } from "../ConfirmDialog";
+import { CloseButton } from "../CloseButton";
 import { UserAvatar } from "../UserAvatar";
 import { BottomDrawer } from "../BottomDrawer";
 import { AppToggle } from "../AppToggle";
@@ -145,10 +146,8 @@ function BankPanel({
                 }
               />
             </View>
-            <Button
-              compact
-              secondary
-              title={saved ? "Hủy" : "Đóng"}
+            <CloseButton
+              label="Đóng chỉnh sửa tài khoản ngân hàng"
               disabled={mutation.pending}
               onPress={() => setEditing(false)}
             />

@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { Check, ChevronDown } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Label } from "./ui";
+import { Label, PlatformMark } from "./ui";
 export { DateFields } from "./DateRangeField";
 export function FilterTabs({
   items,
@@ -92,6 +92,7 @@ export function SelectField({
   const panelWidth = Math.min(Math.max(anchor.width, 200), width - 32);
   const left = Math.max(16, Math.min(anchor.x, width - panelWidth - 16));
   const top = flip ? anchor.y - panelHeight - 6 : anchor.y + anchor.height + 6;
+  const selectedItem = items.find(([key]) => key === value) ?? items[0];
   return (
     <View className="gap-1.5">
       <Label className="font-bold text-xs leading-4 text-[#213e67]">
@@ -112,8 +113,11 @@ export function SelectField({
         }}
         className={`min-h-11 flex-row items-center justify-between gap-2 rounded-2xl border bg-white px-3 py-2.5 ${open ? "border-[#8bd950]" : "border-[#d9e5f4]"}`}
       >
+        {(selectedItem?.[0] === "shopee" || selectedItem?.[0] === "tiktok") && (
+          <PlatformMark platform={selectedItem[0]} />
+        )}
         <Text className="flex-1 font-sans text-sm text-[#35537c]">
-          {items.find(([key]) => key === value)?.[1] ?? items[0]?.[1]}
+          {selectedItem?.[1]}
         </Text>
         <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
           <ChevronDown size={16} color="#6681a7" />
@@ -163,6 +167,9 @@ export function SelectField({
                   }}
                   className={`min-h-12 flex-row items-center justify-between gap-3 rounded-xl px-3 py-2.5 ${key === value ? "bg-[#eaf9df]" : "active:bg-[#f1f6fc]"}`}
                 >
+                  {(key === "shopee" || key === "tiktok") && (
+                    <PlatformMark platform={key} />
+                  )}
                   <Label
                     className={`flex-1 text-sm ${key === value ? "font-bold text-[#168146]" : "text-[#35537c]"}`}
                   >

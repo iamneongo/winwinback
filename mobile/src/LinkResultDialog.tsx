@@ -13,7 +13,6 @@ import {
   CircleAlert,
   Copy,
   Share2,
-  X,
 } from "lucide-react-native";
 import * as Clipboard from "expo-clipboard";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,6 +21,7 @@ import { MotionModal } from "./MotionModal";
 import { Button, Notice } from "./ui";
 import { apiUrl, money } from "./config";
 import { openSite } from "./links";
+import { CloseButton } from "./CloseButton";
 
 export function LinkResultDialog({
   link,
@@ -93,14 +93,7 @@ export function LinkResultDialog({
                   <Check size={24} color="#427218" strokeWidth={2.5} />
                 )}
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Đóng"
-                onPress={close}
-                className="size-11 items-center justify-center rounded-full bg-[#f4f7fb]"
-              >
-                <X size={20} color="#607895" />
-              </Pressable>
+              <CloseButton onPress={close} />
             </View>
             <View className="gap-2">
               <Text

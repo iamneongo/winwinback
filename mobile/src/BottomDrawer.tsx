@@ -9,7 +9,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { X } from "lucide-react-native";
+import { CloseButton } from "./CloseButton";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MotionModal } from "./MotionModal";
 
@@ -84,16 +84,11 @@ export function BottomDrawer({
             >
               {title}
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={closeLabel}
-              accessibilityState={{ disabled: !dismissible }}
+            <CloseButton
+              label={closeLabel}
               disabled={!dismissible}
               onPress={close}
-              className={`size-12 items-center justify-center rounded-full active:bg-surface ${!dismissible ? "opacity-40" : ""}`}
-            >
-              <X size={20} color="#58749a" />
-            </Pressable>
+            />
           </View>
           <ScrollView
             style={{ flex: 1, minHeight: 0 }}
