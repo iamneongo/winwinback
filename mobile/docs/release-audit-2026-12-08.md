@@ -1,6 +1,6 @@
 # Kiểm định Release Candidate — Win-Win Back mobile
 
-Ngày: 08/12/2026 (Asia/Bangkok). Baseline Git: **10369dd**. Kết quả và bản sửa nằm ở local; không commit, push, deploy, publish hoặc đổi credentials/hạ tầng bên ngoài.
+Ngày: 08/12/2026 (Asia/Bangkok). Baseline Git: **10369dd**. Trong quá trình audit không commit, push, deploy, publish hoặc đổi credentials/hạ tầng bên ngoài. Sau audit, theo yêu cầu riêng của người dùng, bản sửa và báo cáo đã được commit/push lên main tại **b1d9075**; không deploy hoặc phát hành ứng dụng.
 
 ## Release verdict: NO-GO cho phát hành chính thức Android + iOS
 
@@ -126,3 +126,11 @@ Chưa xác minh trên điện thoại: keyboard/IME, safe-area thật, hardware/
 | tests/api-response.test.ts, release-config.test.ts, resource-response.test.ts | Regression cho lỗi proxy/JSON, missing Firebase, malformed nested data và backward-compatible response fields |
 
 Bằng chứng chi tiết: output/release-audit gồm source inventory, targeted secret scan, CLI logs, screenshots/contact sheet, build logs, iOS export và metadata/hash của artifact. Các file fixture chỉ phục vụ QA cục bộ và không được import vào app.
+
+## Đối chiếu hoàn tất audit
+
+Đã đối chiếu lại 65 hash nguồn trong artifact-metadata.json với working tree sau push: không có sai lệch. Lint, TypeScript và 20/20 mobile tests được chạy lại trước commit và đều pass. Backend boundary log ghi nhận 12/12 pass. Các log layout, form, lỗi/retry, auth/detail, timeout và tối ưu ảnh đã được đối chiếu lại với các kết quả trong báo cáo; contact sheet được xem lại lần cuối.
+
+APK kiểm định: 35.692.190 byte; SHA-256 `30d983a7492a5ca6a6368491da6d36b7317ad09e89ea5f4d38441708ad624e48`, đã kiểm tra khớp metadata. Artifact này ký debug; không dùng để gửi store.
+
+Các phase 1–8 được bao phủ bởi inventory, ma trận, ledger và verification ở trên; phase 9 và vòng sửa/kiểm tra lại được ghi trong 21 issue cùng bằng chứng hồi quy. Fresh-eyes review, tiêu chí hoàn tất trong phạm vi khả thi và báo cáo cuối nằm trong tài liệu này. Những kiểm tra native/provider/signing chưa thực hiện được ghi rõ là chưa kiểm chứng và giữ verdict NO-GO; hoàn tất audit không đồng nghĩa hoàn tất checklist phát hành.
