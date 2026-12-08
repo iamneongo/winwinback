@@ -5,7 +5,7 @@ allprojects {
     if (android != null) {
       android.defaultConfig.externalNativeBuild.cmake.arguments.add('-DCMAKE_OBJECT_PATH_MAX=240')
       if (System.getProperty('os.name').toLowerCase().contains('windows') &&
-          project.name == 'expo-modules-core') {
+          project.name in ['expo-modules-core', 'react-native-reanimated', 'react-native-worklets', 'react-native-screens', 'app']) {
         android.externalNativeBuild.cmake.buildStagingDirectory =
           new File(System.getenv('TEMP'), 'wwb-cxx/' + project.name)
       }

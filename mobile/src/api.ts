@@ -6,20 +6,15 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import type { MobileAction } from "../../shared/mobile";
 import { authClient } from "./auth";
 import { apiUrl } from "./config";
 import { useResourceStore } from "./ResourceProvider";
+import { ApiError, readApiResponse } from "./api-response";
+import { validResourceResponse } from "./resource-response";
 
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    public status: number,
-  ) {
-    super(message);
-  }
-}
+export { ApiError } from "./api-response";
 export async function api<T>(
   path: string,
   body?: Record<string, string | number | boolean>,
@@ -34,25 +29,26 @@ export async function api<T>(
     const response = await fetch(`${apiUrl}/api/mobile/${path}`, {
       method: body ? "POST" : "GET",
       signal: controller.signal,
+      ...(Platform.OS === "web" ? { credentials: "include" as const } : {}),
       headers: {
-        Cookie: await authClient.getCookie(),
-        Origin: "winwinback://",
+        ...(Platform.OS === "web"
+          ? {}
+          : {
+              Cookie: await authClient.getCookie(),
+              Origin: "winwinback://",
+            }),
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    const result: unknown = await response.json();
-    if (!response.ok) {
-      const message =
-        result &&
-        typeof result === "object" &&
-        "error" in result &&
-        typeof result.error === "string"
-          ? result.error
-          : "Chưa thể xử lý yêu cầu. Vui lòng thử lại.";
-      if (response.status === 401) await authClient.signOut();
-      throw new ApiError(message, response.status);
-    }
+    // Session expiry must not depend on successful JSON parsing.
+    if (response.status === 401) await authClient.signOut();
+    const result = await readApiResponse(response);
+    if (!body && !validResourceResponse(path, result))
+      throw new ApiError(
+        "Máy chủ trả về dữ liệu không hợp lệ. Vui lòng thử lại.",
+        response.status,
+      );
     return result as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;

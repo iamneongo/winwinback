@@ -18,13 +18,15 @@ export const configurationError = (() => {
   }
 })();
 export const money = (amount: number) =>
-  new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  }).format(amount);
+  Number.isFinite(amount)
+    ? new Intl.NumberFormat("vi-VN", {
+        style: "currency",
+        currency: "VND",
+        maximumFractionDigits: 0,
+      }).format(amount)
+    : "—";
 export const date = (value: string | null) =>
-  value
+  value && Number.isFinite(new Date(value).getTime())
     ? new Date(value).toLocaleString("vi-VN", {
         timeZone: "Asia/Ho_Chi_Minh",
         day: "2-digit",

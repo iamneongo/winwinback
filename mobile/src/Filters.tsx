@@ -38,6 +38,7 @@ export function FilterTabs({
             accessibilityState={{ selected: value === key }}
             aria-selected={value === key}
             onPress={() => onChange(key)}
+            hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
             className={`relative min-h-10 flex-row items-center justify-center gap-1.5 overflow-hidden rounded-2xl border px-3 py-2 ${value === key ? "border-[#b7e961]" : grouped ? "border-transparent" : "border-line bg-white"}`}
           >
             <ActiveTabSurface active={value === key} />
@@ -50,7 +51,7 @@ export function FilterTabs({
               <View
                 className={`rounded-full px-1.5 py-0.5 ${value === key ? "bg-white/50" : "bg-[#eef3fb]"}`}
               >
-                <Text className="font-bold text-[11px] text-[#547299]">
+                <Text className="font-bold text-[11px] text-[#49688f]">
                   {counts[key] ?? 0}
                 </Text>
               </View>
@@ -100,6 +101,7 @@ export function SelectField({
         ref={trigger}
         accessibilityRole="button"
         accessibilityLabel={label}
+        hitSlop={2}
         accessibilityState={{ expanded: open }}
         onPress={() => {
           Keyboard.dismiss();

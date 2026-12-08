@@ -5,6 +5,7 @@ import { apiUrl } from "./config";
 
 export const authClient = createAuthClient({
   baseURL: apiUrl,
+  fetchOptions: { timeout: 25_000 },
   plugins: [
     expoClient({
       scheme: "winwinback",

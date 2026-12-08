@@ -115,7 +115,7 @@ export function NotificationsScreen() {
                       {notification.title}
                     </Label>
                     {!notification.readAt && (
-                      <Label className="rounded-full bg-[#eaf7d9] px-2 py-0.5 font-bold text-[10px] leading-4 text-[#477e20]">
+                      <Label className="rounded-full bg-[#eaf7d9] px-2 py-0.5 font-bold text-[10px] leading-4 text-[#427218]">
                         Mới
                       </Label>
                     )}
@@ -191,7 +191,7 @@ export function NotificationScreen({
     <Screen>
       <Pressable
         accessibilityRole="button"
-        onPress={() => navigation.navigate("Notifications")}
+        onPress={() => navigation.popTo("Notifications")}
         className="mb-4 self-start flex-row items-center gap-2"
         hitSlop={12}
       >

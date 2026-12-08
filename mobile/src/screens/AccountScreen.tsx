@@ -174,7 +174,10 @@ function BankPanel({
                 secondary
                 title="Cập nhật tài khoản"
                 icon={<Pencil size={14} color="#315a90" />}
-                onPress={() => setEditing(true)}
+                onPress={() => {
+                  setBank(saved);
+                  setEditing(true);
+                }}
               />
             </>
           ) : (
@@ -281,6 +284,7 @@ function PasswordField({
   );
 }
 function Security() {
+  const changing = useRef(false);
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -290,7 +294,7 @@ function Security() {
     {},
   );
   async function change() {
-    if (pending) return;
+    if (changing.current) return;
     Keyboard.dismiss();
     if (!current) {
       setMessage({ error: "Vui lòng nhập mật khẩu hiện tại." });
@@ -302,6 +306,7 @@ function Security() {
       });
       return;
     }
+    changing.current = true;
     setPending(true);
     setMessage({});
     try {
@@ -323,6 +328,7 @@ function Security() {
     } catch {
       setMessage({ error: "Không kết nối được máy chủ. Vui lòng thử lại." });
     } finally {
+      changing.current = false;
       setPending(false);
     }
   }

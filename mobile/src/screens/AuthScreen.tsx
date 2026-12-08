@@ -30,7 +30,8 @@ export function AuthScreen() {
       ? parsed.queryParams.token
       : undefined;
   const [mode, setMode] = useState<Mode>("login");
-  const currentMode = token ? "reset" : mode;
+  const [consumedToken, setConsumedToken] = useState<string | undefined>();
+  const currentMode = token && token !== consumedToken ? "reset" : mode;
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -47,7 +48,6 @@ export function AuthScreen() {
     {},
   );
   const [unverified, setUnverified] = useState(false);
-  const [resetDone, setResetDone] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [googleConfigError, setGoogleConfigError] = useState(false);
   const [googleConfigAttempt, setGoogleConfigAttempt] = useState(0);
@@ -86,7 +86,7 @@ export function AuthScreen() {
     });
     return () => subscription.remove();
   }, []);
-  const active = resetDone ? "login" : currentMode;
+  const active = currentMode;
   const title = {
     login: "Đăng nhập",
     register: "Tạo tài khoản",
@@ -225,7 +225,8 @@ export function AuthScreen() {
             error: "Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.",
           });
         else {
-          setResetDone(true);
+          setConsumedToken(token);
+          setMode("login");
           setPassword("");
           setMessage({ success: "Đã đổi mật khẩu. Bạn có thể đăng nhập." });
         }

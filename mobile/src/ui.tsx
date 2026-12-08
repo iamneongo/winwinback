@@ -78,7 +78,7 @@ export function Brand() {
   return (
     <View
       accessibilityLabel="Win-Win Back"
-      className="shrink-0 flex-row items-center gap-2"
+      className="min-w-0 shrink flex-row items-center gap-2"
     >
       <Svg width={32} height={32} viewBox="0 0 48 48">
         <Path
@@ -98,9 +98,7 @@ export function Brand() {
           strokeWidth={7.5}
         />
       </Svg>
-      <Text className="shrink-0 font-bold text-base text-ink">
-        Win-Win Back
-      </Text>
+      <Text className="shrink font-bold text-base text-ink">Win-Win Back</Text>
     </View>
   );
 }
@@ -143,6 +141,7 @@ export function Button({
       accessibilityLabel={title}
       accessibilityState={{ disabled: pending || disabled, busy: pending }}
       disabled={pending || disabled}
+      hitSlop={compact ? 2 : undefined}
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
@@ -213,7 +212,7 @@ export function Field({
           accessibilityLabel={label}
           placeholderTextColor="#58749a"
           selectionColor="#188437"
-          className={`${compact ? "min-h-11 text-sm" : "min-h-12 text-base"} rounded-2xl border border-line bg-white px-3 py-3 font-sans text-ink ${startIcon ? "pl-10" : ""} ${rightAccessory ? "pr-12" : ""} ${className}`}
+          className={`${compact ? "min-h-12 text-sm" : "min-h-12 text-base"} rounded-2xl border border-line bg-white px-3 py-3 font-sans text-ink ${startIcon ? "pl-10" : ""} ${rightAccessory ? "pr-12" : ""} ${className}`}
           {...props}
           accessibilityState={{
             ...props.accessibilityState,
@@ -490,9 +489,10 @@ export function TextLink({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
       onPress={onPress}
       hitSlop={compact ? 12 : undefined}
-      className={`${compact ? "min-h-4" : "min-h-12"} max-w-full shrink flex-row items-center gap-1 self-start active:opacity-60`}
+      className={`${compact ? "min-h-6" : "min-h-12"} max-w-full shrink flex-row items-center gap-1 self-start active:opacity-60`}
     >
       <Text className="shrink font-bold text-xs leading-4 text-link">
         {title}
@@ -555,6 +555,7 @@ export function Pager({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Trang trước"
+        hitSlop={2}
         accessibilityState={{ disabled: page <= 1 }}
         disabled={page <= 1}
         onPress={() => onChange(page - 1)}
@@ -573,6 +574,7 @@ export function Pager({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Trang sau"
+        hitSlop={2}
         accessibilityState={{ disabled: page >= lastPage }}
         disabled={page >= lastPage}
         onPress={() => onChange(page + 1)}

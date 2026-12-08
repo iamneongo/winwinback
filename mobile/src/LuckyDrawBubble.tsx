@@ -366,7 +366,7 @@ export function LuckyDrawBubble() {
         onPress={() => {
           if (Date.now() > blockPressUntil.current) setDismissed(true);
         }}
-        hitSlop={8}
+        hitSlop={12}
         style={{
           position: "absolute",
           top: 0,

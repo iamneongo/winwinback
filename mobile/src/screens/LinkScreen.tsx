@@ -35,7 +35,7 @@ export function LinkScreen({
     <Screen {...data}>
       <DetailHeader
         backLabel="Link của bạn"
-        onBack={() => navigation.navigate("Customer", { screen: "Overview" })}
+        onBack={() => navigation.popTo("Customer", { screen: "Overview" })}
         title={link?.title?.trim() || "Link sản phẩm"}
       />
       <View className="mb-4 self-start">

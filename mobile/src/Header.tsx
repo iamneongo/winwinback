@@ -19,18 +19,18 @@ export function CustomerHeader() {
   const name = session.data?.user.name ?? "";
   return (
     <View style={{ paddingTop: insets.top, backgroundColor: "white" }}>
-      <View className="h-16 flex-row items-center justify-between border-b border-[#e4edf8] px-4">
+      <View className="min-h-16 flex-row items-center justify-between border-b border-[#e4edf8] px-4 py-2">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Win-Win Back — Tổng quan"
-          className="min-h-12 justify-center active:opacity-70"
+          className="min-h-12 min-w-0 flex-1 justify-center active:opacity-70"
           onPress={() =>
             navigation.navigate("Customer", { screen: "Overview" })
           }
         >
           <Brand />
         </Pressable>
-        <View className="flex-row items-center gap-2">
+        <View className="shrink-0 flex-row items-center gap-2">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Thông báo${inbox.data?.unreadCount ? `, ${inbox.data.unreadCount} chưa đọc` : ""}`}

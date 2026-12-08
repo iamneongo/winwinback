@@ -107,7 +107,7 @@ export function PolicyScreen({
         <>
           <DetailHeader
             backLabel="Tài khoản"
-            onBack={() => navigation.navigate("Account")}
+            onBack={() => navigation.popTo("Account")}
             title={data.data.title}
             description={data.data.description}
           />

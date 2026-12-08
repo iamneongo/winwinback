@@ -27,7 +27,10 @@ export function OrderList({
       <Notice error={error} />
       {!orders.length && <Empty>Không có đơn hàng phù hợp.</Empty>}
       {orders.map((order, index) => {
-        const status = statuses[order.status];
+        const status = statuses[order.status] ?? {
+          label: "Chưa rõ trạng thái",
+          color: "#58749a",
+        };
         return (
           <CompactRecordRow
             key={order.id}

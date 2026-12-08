@@ -214,6 +214,7 @@ export function PushProvider({
     [userId, store],
   );
   useEffect(() => {
+    let disposed = false;
     alive.current = true;
     abort.current = new AbortController();
     if (!nativeAvailable)
@@ -224,7 +225,7 @@ export function PushProvider({
     const subscriptions: { remove: () => void }[] = [];
     let syncing = false;
     async function sync() {
-      if (syncing || locked.current || !alive.current || !module.current)
+      if (disposed || syncing || locked.current || !alive.current || !module.current)
         return;
       syncing = true;
       locked.current = true;
@@ -237,7 +238,7 @@ export function PushProvider({
             ?.importance === module.current.AndroidImportance.NONE;
         const allowed = permissionGranted(permission) && !channelBlocked;
         const status = await post("status");
-        if (!alive.current) return;
+        if (disposed || !alive.current) return;
         setBlocked(channelBlocked || (!allowed && !permission.canAskAgain));
         const desired = await SecureStore.getItemAsync(desiredName);
         // A pending local opt-out must finish before considering re-registration.
@@ -272,7 +273,7 @@ export function PushProvider({
     }
     void (async () => {
       const notifications = await import("expo-notifications");
-      if (!alive.current) return;
+      if (disposed || !alive.current) return;
       module.current = notifications;
       notifications.setNotificationHandler({
         handleNotification: async (notification) => {
@@ -328,13 +329,14 @@ export function PushProvider({
         }),
       });
       const response = await notifications.getLastNotificationResponseAsync();
-      if (response && alive.current) void openNotification(response);
+      if (response && !disposed && alive.current) void openNotification(response);
       await sync();
     })().catch(() => {
       if (alive.current)
         setError("Vui lòng cập nhật app để sử dụng thông báo trên điện thoại.");
     });
     return () => {
+      disposed = true;
       alive.current = false;
       optedIn.current = false;
       abort.current?.abort();

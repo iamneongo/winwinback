@@ -5,11 +5,24 @@ import { ScrollView, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { useNavigation } from "@react-navigation/native";
 import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
-import type { MobileAction, MobileOverview } from "../../../shared/mobile";
+import type {
+  MobileAction,
+  MobileOverview,
+  MobileWallet,
+} from "../../../shared/mobile";
 import type { CustomerNavigation, CustomerTabs } from "../navigation";
 import { useMutation, useResource } from "../api";
 import { money } from "../config";
-import { Empty, Metric, Screen, SectionHeader } from "../ui";
+import {
+  Button,
+  Empty,
+  Label,
+  Metric,
+  Notice,
+  Screen,
+  SectionHeader,
+} from "../ui";
+import { TransactionRow } from "../TransactionRow";
 import { OrderList } from "../OrderList";
 import { LinksTable } from "../LinksTable";
 import { useResourceStore } from "../ResourceProvider";
@@ -22,6 +35,7 @@ export function OverviewScreen({
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const linksY = useRef(0);
   const data = useResource<MobileOverview>("overview");
+  const wallet = useResource<MobileWallet>("wallet?page=1&type=&from=&to=");
   const store = useResourceStore();
   const [url, setUrl] = useState(route.params?.url ?? "");
   const [linkError, setLinkError] = useState("");
@@ -77,7 +91,7 @@ export function OverviewScreen({
       error={data.error}
       refresh={async () => {
         store.invalidate();
-        await data.refresh();
+        await Promise.all([data.refresh(), wallet.refresh()]);
       }}
     >
       <PasteLinkHero
@@ -148,15 +162,38 @@ export function OverviewScreen({
               action="Xem tất cả"
               onPress={() => go("Wallet")}
             />
-            {!overview.recentOrders.length ? (
+            {wallet.error ? (
+              <View className="gap-2">
+                <Notice error={wallet.error} />
+                <Button
+                  title="Tải lại giao dịch"
+                  secondary
+                  pending={wallet.loading}
+                  onPress={() => void wallet.refresh()}
+                />
+              </View>
+            ) : wallet.initialLoading ? (
+              <Label
+                accessibilityRole="progressbar"
+                accessibilityState={{ busy: true }}
+              >
+                Đang tải giao dịch...
+              </Label>
+            ) : !wallet.data?.transactions.items.length ? (
               <Empty>Các giao dịch hoàn tiền sẽ hiển thị tại đây.</Empty>
             ) : (
-              <OrderList
-                orders={overview.recentOrders}
-                onOpen={(order) =>
-                  navigation.navigate("Order", { id: order.id })
-                }
-              />
+              wallet.data.transactions.items
+                .slice(0, 5)
+                .map((transaction, index) => (
+                  <TransactionRow
+                    key={transaction.id}
+                    transaction={transaction}
+                    index={index}
+                    onOpen={() =>
+                      navigation.navigate("Transaction", { transaction })
+                    }
+                  />
+                ))
             )}
           </View>
         </>

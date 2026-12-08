@@ -1,5 +1,5 @@
 import "./global.css";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -101,6 +101,11 @@ function CustomerNavigator() {
 function AppContent() {
   const reducedMotion = useReducedMotion();
   const session = authClient.useSession();
+  const [sessionChecked, setSessionChecked] = useState(false);
+  // Latch the first resolved session before committing its screen. Later
+  // anonymous-session revalidation must not unmount an in-progress auth form.
+  if (!sessionChecked && !session.isPending && !session.error)
+    setSessionChecked(true);
   const [fontsLoaded, fontError] = useFonts({
     Arimo: Arimo_400Regular,
     "Arimo-Bold": Arimo_700Bold,
@@ -120,8 +125,9 @@ function AppContent() {
         />
       </View>
     );
-  if (session.isPending && !session.data) return <LaunchScreen />;
-  if (session.error && !session.data)
+  if (session.isPending && !session.data && !sessionChecked)
+    return <LaunchScreen />;
+  if (session.error && !session.data && !sessionChecked)
     return (
       <View className="flex-1 justify-center gap-4 bg-white p-6">
         <Notice error="Không thể kiểm tra phiên đăng nhập. Vui lòng kiểm tra mạng." />

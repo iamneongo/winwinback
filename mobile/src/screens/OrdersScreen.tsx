@@ -23,11 +23,11 @@ export const orderLabels = {
 };
 export function OrderStatus({ status }: { status: MobileOrder["status"] }) {
   const meta = {
-    pending: { Icon: Clock3, background: "#eaf2ff", color: "#287be5" },
-    confirmed: { Icon: Check, background: "#fff5df", color: "#b7791f" },
-    completed: { Icon: BadgeCheck, background: "#e7f7ef", color: "#168146" },
-    cancelled: { Icon: XCircle, background: "#fee9ee", color: "#d34862" },
-  }[status];
+    pending: { Icon: Clock3, background: "#eaf2ff", color: "#1766c7" },
+    confirmed: { Icon: Check, background: "#fff5df", color: "#946015" },
+    completed: { Icon: BadgeCheck, background: "#e7f7ef", color: "#14783f" },
+    cancelled: { Icon: XCircle, background: "#fee9ee", color: "#b53245" },
+  }[status] ?? { Icon: Clock3, background: "#f1f5f9", color: "#49688f" };
   return (
     <View
       className="self-start flex-row items-center gap-1 rounded-full px-2.5 py-1"
@@ -35,7 +35,7 @@ export function OrderStatus({ status }: { status: MobileOrder["status"] }) {
     >
       <meta.Icon size={14} color={meta.color} />
       <Text className="font-bold text-[11px]" style={{ color: meta.color }}>
-        {orderLabels[status]}
+        {orderLabels[status] ?? "Chưa rõ trạng thái"}
       </Text>
     </View>
   );
@@ -168,7 +168,7 @@ export function OrderDetailScreen({
     <Screen {...data}>
       <DetailHeader
         backLabel="Đơn hàng của tôi"
-        onBack={() => navigation.navigate("Customer", { screen: "Orders" })}
+        onBack={() => navigation.popTo("Customer", { screen: "Orders" })}
         title="Chi tiết đơn hàng"
       />
       {order ? (

@@ -67,6 +67,7 @@ export function FilterDrawer({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={title}
+        hitSlop={2}
         accessibilityState={{ expanded: open }}
         onPress={() => {
           onOpen();
