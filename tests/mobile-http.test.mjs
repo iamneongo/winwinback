@@ -16,6 +16,7 @@ test("customer API returns JSON 401 without redirecting or exposing account data
     "missions",
     "draw",
     "notifications",
+    "notification?id=f2a4711c-1808-49e8-8506-55e6a8f1162c",
     "policies",
   ]) {
     const response = await fetch(`${base}/api/mobile/${resource}`, {
@@ -35,28 +36,39 @@ test("customer API returns JSON 401 without redirecting or exposing account data
 });
 
 test("customer writes reject browser CSRF before evaluating a mutation", async () => {
-  for (const origin of [
-    undefined,
-    "https://evil.example",
-    "null",
-    "winwinback://evil",
-  ]) {
-    const response = await fetch(`${base}/api/mobile/withdraw`, {
+  for (const resource of ["withdraw", "push-device"]) {
+    for (const origin of [
+      undefined,
+      "https://evil.example",
+      "null",
+      "winwinback://evil",
+    ]) {
+      const response = await fetch(`${base}/api/mobile/${resource}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(origin ? { Origin: origin } : {}),
+        },
+        body: "{}",
+      });
+      assert.equal(response.status, 403);
+    }
+    const native = await fetch(`${base}/api/mobile/${resource}`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(origin ? { Origin: origin } : {}),
-      },
+      headers: { Origin: "winwinback://", "Content-Type": "application/json" },
       body: "{}",
     });
-    assert.equal(response.status, 403);
+    assert.equal(native.status, 401);
   }
-  const native = await fetch(`${base}/api/mobile/withdraw`, {
-    method: "POST",
-    headers: { Origin: "winwinback://", "Content-Type": "application/json" },
-    body: "{}",
-  });
-  assert.equal(native.status, 401);
+});
+
+test("push worker cannot be invoked publicly without the cron secret", async () => {
+  for (const secret of [undefined, "incorrect-secret"]) {
+    const response = await fetch(`${base}/api/cron/push-notifications`, {
+      headers: secret ? { "x-cron-secret": secret } : {},
+    });
+    assert.equal(response.status, 401);
+  }
 });
 
 test("public mobile auth config exposes only the provider availability flag", async () => {

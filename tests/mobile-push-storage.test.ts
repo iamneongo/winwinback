@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Client } from "pg";
+import {
+  pushDeliverySql,
+  pushPendingSql,
+  pushQueueSql,
+} from "../src/lib/mobile/push-queries";
+
+test(
+  "outbox respects opt-in, ownership, session expiry, deduplication and pending opt-out",
+  { skip: !process.env.DATABASE_URL },
+  async () => {
+    const client = new Client({ connectionString: process.env.DATABASE_URL });
+    await client.connect();
+    try {
+      await client.query("BEGIN");
+      // TEMP tables shadow production names for this connection only. No customer
+      // rows are created/read/deleted. PostgreSQL exercises the real worker queries.
+      await client.query(`
+      CREATE TEMP TABLE sessions(id text PRIMARY KEY,user_id text,expires_at timestamptz);
+      CREATE TEMP TABLE notifications(id text PRIMARY KEY,user_id text,created_at timestamptz);
+      CREATE TEMP TABLE mobile_push_devices(installation_hash text PRIMARY KEY,user_id text,session_id text,enabled boolean,token text,enabled_at timestamptz);
+      CREATE TEMP TABLE mobile_push_deliveries(id int GENERATED ALWAYS AS IDENTITY,notification_id text,installation_hash text,state text DEFAULT 'queued',next_attempt_at timestamptz DEFAULT now(),UNIQUE(notification_id,installation_hash));
+      INSERT INTO sessions VALUES('s-alice','alice',now()+interval '1 hour'),('s-bob','bob',now()+interval '1 hour'),('expired','alice',now()-interval '1 hour');
+      INSERT INTO notifications VALUES('new','alice',now()-interval '1 minute'),('historical','alice',now()-interval '2 days'),('bob-new','bob',now()-interval '1 minute');
+      INSERT INTO mobile_push_devices VALUES
+        ('phone','alice','s-alice',true,'token',now()-interval '1 hour'),
+        ('off','alice','s-alice',false,'off-token',now()-interval '1 hour'),
+        ('expired','alice','expired',true,'expired-token',now()-interval '1 hour'),
+        ('new-opt-in','alice','s-alice',true,'new-token',now()),
+        ('wrong-session-owner','alice','s-bob',true,'wrong-token',now()-interval '1 hour');
+    `);
+      await client.query(pushQueueSql);
+      await client.query(pushQueueSql);
+      const queued = await client.query(
+        "SELECT notification_id,installation_hash FROM mobile_push_deliveries",
+      );
+      assert.deepEqual(queued.rows, [
+        { notification_id: "new", installation_hash: "phone" },
+      ]);
+      assert.equal(
+        (await client.query(pushPendingSql)).rows[0]?.eligible,
+        true,
+      );
+      await client.query(
+        "UPDATE mobile_push_devices SET enabled=false WHERE installation_hash='phone'",
+      );
+      const queuedId = (
+        await client.query("SELECT id FROM mobile_push_deliveries LIMIT 1")
+      ).rows[0].id;
+      assert.equal(
+        (await client.query(pushDeliverySql, [queuedId])).rows[0]?.eligible,
+        false,
+        "a previously selected batch rechecks opt-out before each send",
+      );
+      assert.equal(
+        (await client.query(pushPendingSql)).rows[0]?.eligible,
+        false,
+        "pending send stops after opt-out",
+      );
+      await client.query(
+        "UPDATE mobile_push_devices SET enabled=true,enabled_at=now() WHERE installation_hash='phone'",
+      );
+      assert.equal(
+        (await client.query(pushPendingSql)).rows[0]?.eligible,
+        false,
+        "reenabling never replays older queued events",
+      );
+      await client.query(
+        "UPDATE mobile_push_devices SET user_id='bob',session_id='s-bob',enabled_at=now()-interval '1 hour' WHERE installation_hash='phone'",
+      );
+      assert.equal(
+        (await client.query(pushPendingSql)).rows[0]?.eligible,
+        false,
+        "a queued Alice event cannot reach Bob",
+      );
+      await client.query(pushQueueSql);
+      assert.equal(
+        (
+          await client.query(
+            "SELECT count(*)::int AS count FROM mobile_push_deliveries WHERE notification_id='bob-new'",
+          )
+        ).rows[0].count,
+        1,
+      );
+      await client.query(
+        "UPDATE sessions SET expires_at=now()-interval '1 hour' WHERE id='s-bob'",
+      );
+      assert.ok(
+        (await client.query(pushPendingSql)).rows.every(
+          (row: { eligible: boolean }) => !row.eligible,
+        ),
+        "session expiry stops queued delivery",
+      );
+    } finally {
+      await client.query("ROLLBACK").catch(() => {});
+      await client.end();
+    }
+  },
+);

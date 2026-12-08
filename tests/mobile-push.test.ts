@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createPushGateway, pushMessage } from "../src/lib/mobile/push-gateway";
+import { pushErrorDisposition, pushRetryDelay } from "../shared/push";
+const target = {
+  token: "ExpoPushToken[abcdefghijklmno123456]",
+  notificationId: "notification-id",
+  userId: "recipient-id",
+};
+test("push payload exposes no account, order or financial content", () => {
+  const message = pushMessage(target);
+  assert.deepEqual(message.data, {
+    notificationId: "notification-id",
+    recipientId: "recipient-id",
+  });
+  assert.equal(message.channelId, "updates");
+  assert.ok(Buffer.byteLength(JSON.stringify(message)) < 4096);
+  assert.equal(message.body, "Bạn có thông báo mới. Mở app để xem chi tiết.");
+});
+test("gateway sends only to the Expo endpoint and validates ticket acceptance", async () => {
+  const gateway = createPushGateway(async (url, options) => {
+    assert.equal(url, "https://exp.host/--/api/v2/push/send");
+    assert.deepEqual(JSON.parse(String(options?.body)), [pushMessage(target)]);
+    assert.equal(
+      new Headers(options?.headers).get("Authorization"),
+      "Bearer test-key",
+    );
+    return Response.json({ data: [{ status: "ok", id: "ticket-1" }] });
+  }, "test-key");
+  assert.deepEqual(await gateway.send(target), {
+    status: "ok",
+    id: "ticket-1",
+  });
+});
+test("receipt status distinguishes provider delivery, pending and invalid tokens", async () => {
+  for (const [data, expected] of [
+    [{ "ticket-1": { status: "ok" } }, { status: "ok" }],
+    [{}, { status: "error", code: "ReceiptPending" }],
+    [
+      {
+        "ticket-1": {
+          status: "error",
+          details: { error: "DeviceNotRegistered" },
+        },
+      },
+      { status: "error", code: "DeviceNotRegistered" },
+    ],
+  ] as const) {
+    const gateway = createPushGateway(async (url, options) => {
+      assert.equal(url, "https://exp.host/--/api/v2/push/getReceipts");
+      assert.deepEqual(JSON.parse(String(options?.body)), {
+        ids: ["ticket-1"],
+      });
+      return Response.json({ data });
+    });
+    assert.deepEqual(await gateway.receipt("ticket-1"), expected);
+  }
+});
+test("malformed gateway output never marks a notification delivered", async () => {
+  for (const response of [
+    null,
+    {},
+    { data: [{}] },
+    { data: [{ status: "ok" }] },
+    { data: [{ status: "error", details: { error: 42 } }] },
+  ]) {
+    const gateway = createPushGateway(async () => Response.json(response));
+    assert.deepEqual(await gateway.send(target), {
+      status: "error",
+      code: "InvalidGatewayResponse",
+    });
+  }
+});
+test("transient gateway failures retry; credential failures are terminal; expired tokens disable the device", async () => {
+  assert.equal(pushErrorDisposition("DeviceNotRegistered"), "disable");
+  assert.equal(pushErrorDisposition("InvalidCredentials"), "dead");
+  assert.equal(pushErrorDisposition("MessageTooBig"), "dead");
+  assert.equal(pushErrorDisposition("MessageRateExceeded"), "retry");
+  assert.equal(pushErrorDisposition("ReceiptPending"), "retry");
+  assert.ok(pushRetryDelay(2) > pushRetryDelay(1));
+  assert.equal(pushRetryDelay(100), 3600);
+  const gateway = createPushGateway(
+    async () => new Response("busy", { status: 429 }),
+  );
+  await assert.rejects(gateway.send(target), /PushGatewayUnavailable/);
+});

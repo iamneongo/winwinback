@@ -151,6 +151,19 @@ export const verifications = pgTable("verifications", {
     .defaultNow(),
 });
 
+// Per-installation push opt-in, bound to the authenticated session. Logging out
+// deletes the session and its delivery targets, including queued deliveries.
+export const mobilePushDevices = pgTable("mobile_push_devices", {
+  installationHash: text("installation_hash").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  sessionId: uuid("session_id").notNull().references(() => sessions.id, { onDelete: "cascade" }),
+  token: text("token").unique(),
+  platform: text("platform").notNull(),
+  enabled: boolean("enabled").notNull().default(false),
+  enabledAt: timestamp("enabled_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("mobile_push_devices_user_idx").on(t.userId)]);
+
 // ---------------------------------------------------------------------------
 // Contributor campaign links lead to Win-Win Back from external posts. Legacy
 // articleId values remain nullable so existing links keep their statistics.
@@ -407,6 +420,22 @@ export const notifications = pgTable(
     uniqueIndex("notifications_user_dedupe_idx").on(t.userId, t.dedupeKey),
   ],
 );
+
+export const mobilePushDeliveries = pgTable("mobile_push_deliveries", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  notificationId: uuid("notification_id").notNull().references(() => notifications.id, { onDelete: "cascade" }),
+  installationHash: text("installation_hash").notNull().references(() => mobilePushDevices.installationHash, { onDelete: "cascade" }),
+  state: text("state").notNull().default("queued"),
+  attempts: integer("attempts").notNull().default(0),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+  ticketId: text("ticket_id"),
+  sentToken: text("sent_token"),
+  lastError: text("last_error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("mobile_push_deliveries_notification_device_idx").on(t.notificationId, t.installationHash),
+  index("mobile_push_deliveries_pending_idx").on(t.state, t.nextAttemptAt),
+]);
 
 // Messages submitted through the public contact form. Keep them separate from
 // per-admin notifications so the inbox remains the source of truth.

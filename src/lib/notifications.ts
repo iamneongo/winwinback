@@ -3,6 +3,8 @@ import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or } from "drizzle
 import { db } from "@/db";
 import { notifications, users } from "@/db/schema";
 import type { Notification } from "@/db/schema";
+import { after } from "next/server";
+import { processMobilePush, pushConfigured } from "@/lib/mobile/push";
 
 export const notificationTypes = [
   "cashback",
@@ -41,6 +43,11 @@ export async function createNotification(input: NewNotification): Promise<void> 
       dedupeKey: input.dedupeKey ?? null,
     })
     .onConflictDoNothing();
+  if (pushConfigured()) {
+    try {
+      after(async () => { await processMobilePush().catch(() => console.error("[push] Delivery deferred to cron")); });
+    } catch { /* Outside a request (scripts): cron recovers from the inbox. */ }
+  }
 }
 
 /**
