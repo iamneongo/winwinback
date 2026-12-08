@@ -64,10 +64,13 @@ test("customer writes reject browser CSRF before evaluating a mutation", async (
 
 test("push worker cannot be invoked publicly without the cron secret", async () => {
   for (const secret of [undefined, "incorrect-secret"]) {
-    const response = await fetch(`${base}/api/cron/push-notifications`, {
-      headers: secret ? { "x-cron-secret": secret } : {},
-    });
-    assert.equal(response.status, 401);
+    for (const method of ["GET", "POST"]) {
+      const response = await fetch(`${base}/api/cron/push-notifications`, {
+        method,
+        headers: secret ? { "x-cron-secret": secret } : {},
+      });
+      assert.equal(response.status, 401);
+    }
   }
 });
 

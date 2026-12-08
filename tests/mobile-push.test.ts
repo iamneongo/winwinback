@@ -2,6 +2,27 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createPushGateway, pushMessage } from "../src/lib/mobile/push-gateway";
 import { pushErrorDisposition, pushRetryDelay } from "../shared/push";
+import { pushTestInput } from "../src/lib/mobile/push-test-input";
+
+test("operator self-tests require a bounded recipient and stable idempotency key", () => {
+  assert.deepEqual(
+    pushTestInput({
+      email: " NTTANTTS@gmail.com ",
+      requestId: "2026-12-08-first",
+    }),
+    { email: "nttantts@gmail.com", requestId: "2026-12-08-first" },
+  );
+  for (const input of [
+    null,
+    [],
+    {},
+    { email: "wrong", requestId: "first" },
+    { email: "a@b.test", requestId: "../other" },
+    { email: "a@b.test", requestId: "a".repeat(65) },
+    { email: `${"a".repeat(255)}@b.test`, requestId: "first" },
+  ])
+    assert.equal(pushTestInput(input), null);
+});
 const target = {
   token: "ExpoPushToken[abcdefghijklmno123456]",
   notificationId: "notification-id",

@@ -68,6 +68,35 @@ test(
         );
       }
       // Insert before opt-in; this fixture can never enter the push outbox.
+      if (process.env.CRON_SECRET) {
+        const headers = {
+          "x-cron-secret": process.env.CRON_SECRET,
+          "Content-Type": "application/json",
+        };
+        const invalid = await fetch(`${base}/api/cron/push-notifications`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            email: `push-qa-${users[0]}@example.invalid`,
+            requestId: "bad/key",
+          }),
+        });
+        assert.equal(invalid.status, 400);
+        const noDevice = await fetch(`${base}/api/cron/push-notifications`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            email: `push-qa-${users[0]}@example.invalid`,
+            requestId: "test-without-device",
+          }),
+        });
+        assert.equal(noDevice.status, 409);
+        assert.deepEqual(await noDevice.json(), {
+          error: "no_active_device",
+          registeredDevices: 0,
+          activeDevices: 0,
+        });
+      }
       await client.query(
         "INSERT INTO notifications(id,user_id,type,title,body) VALUES($1,$2,'system','Push QA fixture','Ownership verification')",
         [notification, users[1]],
