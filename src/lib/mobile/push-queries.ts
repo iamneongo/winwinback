@@ -9,7 +9,7 @@ export const pushQueueSql = `
   ON CONFLICT DO NOTHING
 `;
 const selectPushDeliverySql = `
-  SELECT q.*, d.token, n.user_id,
+  SELECT q.*, d.token, n.user_id, n.title, n.body,
     (d.enabled AND d.token IS NOT NULL AND d.user_id = n.user_id
       AND s.user_id = n.user_id AND s.expires_at > now()
       AND n.created_at >= d.enabled_at AND n.created_at > now() - interval '24 hours') AS eligible

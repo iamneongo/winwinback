@@ -27,8 +27,10 @@ const target = {
   token: "ExpoPushToken[abcdefghijklmno123456]",
   notificationId: "notification-id",
   userId: "recipient-id",
+  title: "Đã nhận hoàn tiền",
+  body: "Đơn hàng #WWB123 được cộng 25.000đ vào ví.",
 };
-test("push payload exposes no account, order or financial content", () => {
+test("push preview matches the recipient inbox and preserves authenticated tap IDs", () => {
   const message = pushMessage(target);
   assert.deepEqual(message.data, {
     notificationId: "notification-id",
@@ -36,7 +38,21 @@ test("push payload exposes no account, order or financial content", () => {
   });
   assert.equal(message.channelId, "updates");
   assert.ok(Buffer.byteLength(JSON.stringify(message)) < 4096);
-  assert.equal(message.body, "Bạn có thông báo mới. Mở app để xem chi tiết.");
+  assert.equal(message.title, target.title);
+  assert.equal(message.body, target.body);
+});
+test("long Unicode previews stay within the provider payload limit", () => {
+  const message = pushMessage({
+    ...target,
+    title: "💚".repeat(200),
+    body: "💚".repeat(2000),
+  });
+  assert.ok(Buffer.byteLength(JSON.stringify(message)) < 4096);
+  assert.ok(message.body.endsWith("…"));
+  assert.ok(!message.body.includes("\uFFFD"));
+  const fallback = pushMessage({ ...target, title: "  ", body: "\n" });
+  assert.equal(fallback.title, "Win-Win Back");
+  assert.equal(fallback.body, "Mở app để xem chi tiết.");
 });
 test("gateway sends only to the Expo endpoint and validates ticket acceptance", async () => {
   const gateway = createPushGateway(async (url, options) => {

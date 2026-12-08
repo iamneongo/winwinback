@@ -48,6 +48,8 @@ type Delivery = {
   state: string;
   attempts: number;
   eligible: boolean;
+  title: string;
+  body: string;
 };
 /** A durable outbox; only one worker sends at a time across server instances. */
 export async function processMobilePush() {
@@ -105,11 +107,13 @@ export async function processMobilePush() {
             continue;
           } else code = receipt.code;
         } else {
-          // Keep financial/order details off the lock screen and Expo gateway.
+          // Match the recipient's inbox preview; taps still fetch authenticated detail.
           const ticket = await gateway.send({
             token: row.token,
             notificationId: row.notification_id,
             userId: row.user_id,
+            title: row.title,
+            body: row.body,
           });
           if (ticket.status === "ok" && ticket.id) {
             await client.query(

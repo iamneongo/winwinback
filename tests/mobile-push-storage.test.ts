@@ -21,11 +21,11 @@ test(
       // rows are created/read/deleted. PostgreSQL exercises the real worker queries.
       await client.query(`
       CREATE TEMP TABLE sessions(id text PRIMARY KEY,user_id text,expires_at timestamptz);
-      CREATE TEMP TABLE notifications(id text PRIMARY KEY,user_id text,created_at timestamptz);
+      CREATE TEMP TABLE notifications(id text PRIMARY KEY,user_id text,created_at timestamptz,title text DEFAULT 'Đã nhận hoàn tiền',body text DEFAULT 'Đơn hàng được cộng tiền vào ví.');
       CREATE TEMP TABLE mobile_push_devices(installation_hash text PRIMARY KEY,user_id text,session_id text,enabled boolean,token text,enabled_at timestamptz);
       CREATE TEMP TABLE mobile_push_deliveries(id int GENERATED ALWAYS AS IDENTITY,notification_id text,installation_hash text,state text DEFAULT 'queued',next_attempt_at timestamptz DEFAULT now(),UNIQUE(notification_id,installation_hash));
       INSERT INTO sessions VALUES('s-alice','alice',now()+interval '1 hour'),('s-bob','bob',now()+interval '1 hour'),('expired','alice',now()-interval '1 hour');
-      INSERT INTO notifications VALUES('new','alice',now()-interval '1 minute'),('historical','alice',now()-interval '2 days'),('bob-new','bob',now()-interval '1 minute');
+      INSERT INTO notifications(id,user_id,created_at) VALUES('new','alice',now()-interval '1 minute'),('historical','alice',now()-interval '2 days'),('bob-new','bob',now()-interval '1 minute');
       INSERT INTO mobile_push_devices VALUES
         ('phone','alice','s-alice',true,'token',now()-interval '1 hour'),
         ('off','alice','s-alice',false,'off-token',now()-interval '1 hour'),
@@ -45,6 +45,9 @@ test(
         (await client.query(pushPendingSql)).rows[0]?.eligible,
         true,
       );
+      const preview = (await client.query(pushPendingSql)).rows[0];
+      assert.equal(preview.title, "Đã nhận hoàn tiền");
+      assert.equal(preview.body, "Đơn hàng được cộng tiền vào ví.");
       await client.query(
         "UPDATE mobile_push_devices SET enabled=false WHERE installation_hash='phone'",
       );

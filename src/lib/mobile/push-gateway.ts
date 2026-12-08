@@ -1,12 +1,24 @@
 /** Pure transport boundary, kept separate so tests never send real pushes. */
 export type PushGatewayResult =
   { status: "ok"; id?: string } | { status: "error"; code: string };
-type PushTarget = { token: string; notificationId: string; userId: string };
+type PushTarget = {
+  token: string;
+  notificationId: string;
+  userId: string;
+  title: string;
+  body: string;
+};
+function preview(text: string, limit: number, fallback: string) {
+  const characters = Array.from(text.replace(/\s+/gu, " ").trim());
+  return characters.length > limit
+    ? characters.slice(0, limit - 1).join("") + "…"
+    : characters.join("") || fallback;
+}
 export function pushMessage(target: PushTarget) {
   return {
     to: target.token,
-    title: "Win-Win Back",
-    body: "Bạn có thông báo mới. Mở app để xem chi tiết.",
+    title: preview(target.title, 100, "Win-Win Back"),
+    body: preview(target.body, 500, "Mở app để xem chi tiết."),
     sound: "default",
     channelId: "updates",
     data: { notificationId: target.notificationId, recipientId: target.userId },
