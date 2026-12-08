@@ -3,9 +3,9 @@
     "name": "Win-Win Back",
     "slug": "winwin-back",
     "scheme": "winwinback",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/launcher-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
@@ -13,9 +13,11 @@
     },
     "android": {
       "package": "vn.winwinback.app",
+      "versionCode": 2,
       "adaptiveIcon": {
-        "backgroundColor": "#ffffff",
-        "foregroundImage": "./assets/icon.png"
+        "backgroundColor": "#0b2c46",
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png"
       },
       "predictiveBackGestureEnabled": true
     },
@@ -28,12 +30,21 @@
       "expo-font",
       "expo-web-browser",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "largeIcon": "./assets/notification-logo.png",
+          "color": "#188437",
+          "defaultChannel": "updates"
+        }
+      ],
+      [
         "expo-splash-screen",
         {
-          "image": "./assets/icon.png",
+          "image": "./assets/animations/launch-logo.png",
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#f2f7ee"
         }
       ],
       [
@@ -45,6 +56,12 @@
         }
       ],
       "expo-status-bar"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "1153d77f-810d-480c-b70c-d1bcb18a939a"
+      }
+    },
+    "owner": "neongo"
   }
 }

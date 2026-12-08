@@ -23,17 +23,18 @@ export function CustomerHeader() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Win-Win Back — Tổng quan"
+          className="min-h-12 justify-center active:opacity-70"
           onPress={() =>
             navigation.navigate("Customer", { screen: "Overview" })
           }
         >
           <Brand />
         </Pressable>
-        <View className="flex-row items-center gap-3">
+        <View className="flex-row items-center gap-2">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Thông báo${inbox.data?.unreadCount ? `, ${inbox.data.unreadCount} chưa đọc` : ""}`}
-            className="size-11 items-center justify-center rounded-full"
+            className="size-12 items-center justify-center rounded-full active:bg-surface"
             onPress={() => navigation.navigate("Notifications")}
           >
             <Bell size={20} color="#315a90" />
@@ -55,7 +56,7 @@ export function CustomerHeader() {
             accessibilityRole="button"
             accessibilityLabel="Mở trang tài khoản"
             onPress={() => navigation.navigate("Account")}
-            className="min-h-11 flex-row items-center gap-1.5"
+            className="size-12 items-center justify-center rounded-full active:opacity-70"
           >
             <UserAvatar name={name} image={session.data?.user.image} />
           </Pressable>

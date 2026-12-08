@@ -74,12 +74,16 @@ function Panel({ children }: PropsWithChildren) {
     </View>
   );
 }
-function Heading() {
+function Heading({ description = true }: { description?: boolean }) {
   return (
     <View className="mb-6 gap-3">
       <SkeletonBlock width="70%" height={32} />
-      <SkeletonBlock width="94%" height={14} />
-      <SkeletonBlock width="55%" height={14} />
+      {description && (
+        <>
+          <SkeletonBlock width="94%" height={14} />
+          <SkeletonBlock width="55%" height={14} />
+        </>
+      )}
     </View>
   );
 }
@@ -127,27 +131,37 @@ export function OverviewDataSkeleton() {
     </SkeletonPulse>
   );
 }
-export function TableSkeleton({ rows = 3 }: { rows?: number }) {
+function RecordRows({ rows = 3 }: { rows?: number }) {
   return (
-    <SkeletonPulse label="Đang tải danh sách">
-      <View className="overflow-hidden rounded-xl border border-[#dfe9f5] bg-white">
-        {Array.from({ length: rows }, (_, index) => (
-          <View
-            key={index}
-            className="flex-row items-center gap-3 border-b border-[#e8eef6] p-4"
-          >
-            <SkeletonBlock width={40} height={40} />
-            <View className="flex-1 gap-3">
-              <SkeletonBlock width="90%" height={14} />
-              <SkeletonBlock width="64%" height={12} />
-              <View className="flex-row justify-between gap-3">
-                <SkeletonBlock width="36%" height={18} />
-                <SkeletonBlock width="28%" height={12} />
+    <View>
+      {Array.from({ length: rows }, (_, index) => (
+        <View
+          key={index}
+          className={`min-h-[86px] flex-row items-center gap-2.5 px-2.5 py-2.5 ${index % 2 ? "bg-white" : "bg-[#f7faff]"}`}
+        >
+          <SkeletonBlock width={28} height={32} />
+          <View className="min-w-0 flex-1 gap-2">
+            <SkeletonBlock width="88%" height={14} />
+            <View className="flex-row items-center gap-3">
+              <View className="flex-1 gap-2">
+                <SkeletonBlock width="80%" height={10} />
+                <SkeletonBlock width="92%" height={10} />
+              </View>
+              <View className="w-20 gap-2">
+                <SkeletonBlock height={14} />
+                <SkeletonBlock height={10} />
               </View>
             </View>
           </View>
-        ))}
-      </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+export function TableSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <SkeletonPulse label="Đang tải danh sách">
+      <RecordRows rows={rows} />
     </SkeletonPulse>
   );
 }
@@ -186,7 +200,20 @@ export function LoadingSkeleton({ screen }: { screen: string }) {
   };
   return (
     <SkeletonPulse label={`Đang tải ${labels[screen] ?? "dữ liệu"}`}>
-      {screen !== "Overview" && screen !== "Draw" && <Heading />}
+      {screen !== "Overview" && screen !== "Draw" && (
+        <Heading
+          description={
+            ![
+              "Orders",
+              "Articles",
+              "Account",
+              "Link",
+              "Order",
+              "Withdrawal",
+            ].includes(screen)
+          }
+        />
+      )}
       <View className="gap-4">
         {screen === "Overview" ? (
           <>
@@ -210,21 +237,18 @@ export function LoadingSkeleton({ screen }: { screen: string }) {
               <Fields count={2} />
             </Panel>
           </>
-        ) : screen === "Orders" ? (
+        ) : screen === "Orders" || screen === "Articles" ? (
           <>
-            <SkeletonBlock height={48} />
-            <Fields />
-            <SkeletonBlock height={44} />
-            <Metrics />
-          </>
-        ) : screen === "Articles" ? (
-          <>
-            <Fields />
-            <SkeletonBlock height={44} />
-            <Panel>
-              <SkeletonBlock height={44} />
-              <Fields />
-            </Panel>
+            <View className="self-start">
+              <SkeletonBlock width={170} height={44} />
+            </View>
+            {screen === "Orders" && (
+              <View className="gap-3 border-b border-line pb-3">
+                <SkeletonBlock width="78%" height={14} />
+                <SkeletonBlock width="55%" height={20} />
+              </View>
+            )}
+            <RecordRows />
           </>
         ) : screen === "Account" ? (
           <>

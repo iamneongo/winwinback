@@ -59,8 +59,8 @@ export function NotificationsScreen() {
         )}
         <Notice {...mutation.message} />
       </View>
-      <Card className="p-0 overflow-hidden">
-        <View className="border-b border-line px-3 py-3">
+      <View className="min-w-0">
+        <View className="border-b border-line pb-3">
           <FilterTabs
             items={[
               ["all", "Tất cả"],
@@ -90,22 +90,28 @@ export function NotificationsScreen() {
             <Pressable
               key={notification.id}
               accessibilityRole="button"
+              accessibilityLabel={notification.title}
+              className="active:opacity-70"
               onPress={() => {
                 navigation.navigate("Notification", { notification });
               }}
             >
               <View
-                className={`flex-row items-start gap-3 border-b border-[#edf1f7] px-4 py-4 ${notification.readAt ? "bg-white" : "bg-[#f7fbff]"}`}
+                className={`min-w-0 flex-row items-start gap-3 border-b border-[#edf1f7] py-3 ${notification.readAt ? "bg-white" : "bg-[#f7fbff]"}`}
               >
                 <StatIcon
                   icon={meta.Icon}
                   background={meta.background}
                   color={meta.color}
-                  size={40}
+                  size={32}
                 />
-                <View className="flex-1">
-                  <View className="flex-row flex-wrap items-center gap-2">
-                    <Label className="font-bold text-sm leading-5">
+                <View className="min-w-0 flex-1">
+                  <View className="flex-row items-start gap-2">
+                    <Label
+                      numberOfLines={2}
+                      style={{ lineHeight: 20 }}
+                      className="min-w-0 flex-1 font-bold text-sm leading-5"
+                    >
                       {notification.title}
                     </Label>
                     {!notification.readAt && (
@@ -114,10 +120,18 @@ export function NotificationsScreen() {
                       </Label>
                     )}
                   </View>
-                  <Label className="mt-1 text-sm leading-6 text-muted">
+                  <Label
+                    numberOfLines={2}
+                    ellipsizeMode="tail"
+                    style={{ lineHeight: 20 }}
+                    className="mt-1 text-sm leading-5 text-muted"
+                  >
                     {notification.body}
                   </Label>
-                  <Label className="mt-2 text-[11px] text-[#8196b2]">
+                  <Label
+                    style={{ lineHeight: 20 }}
+                    className="mt-1 text-[11px] text-muted"
+                  >
                     {date(notification.createdAt)} · {meta.label}
                   </Label>
                   {notification.href && (
@@ -132,7 +146,7 @@ export function NotificationsScreen() {
           );
         })}
         {data.data && !data.loading && !data.data.items.length && (
-          <View className="items-center gap-3 px-5 py-14">
+          <View className="items-center gap-3 py-8">
             <StatIcon
               icon={Bell}
               size={48}
@@ -151,7 +165,7 @@ export function NotificationsScreen() {
           </View>
         )}
         {data.data && <Pager {...data.data} onChange={setPage} />}
-      </Card>
+      </View>
     </Screen>
   );
 }
@@ -193,11 +207,9 @@ export function NotificationScreen({
             size={44}
           />
           <View className="flex-1">
-            <Label className="font-bold text-xs text-[#6681a7]">
-              {meta.label}
-            </Label>
+            <Label className="font-bold text-xs text-muted">{meta.label}</Label>
             <Title>{item.title}</Title>
-            <Label className="mt-2 text-xs text-[#8196b2]">
+            <Label className="mt-2 text-xs text-muted">
               {date(item.createdAt)}
             </Label>
           </View>

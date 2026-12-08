@@ -8,8 +8,8 @@ import { images, money } from "./config";
 import { Empty, Notice } from "./ui";
 
 const statuses = {
-  pending: { label: "Chờ xác nhận", color: "#287be5" },
-  confirmed: { label: "Đã xác nhận", color: "#b7791f" },
+  pending: { label: "Chờ xác nhận", color: "#1766c7" },
+  confirmed: { label: "Đã xác nhận", color: "#946015" },
   completed: { label: "Đã hoàn", color: "#168146" },
   cancelled: { label: "Đã hủy", color: "#c4414a" },
 };

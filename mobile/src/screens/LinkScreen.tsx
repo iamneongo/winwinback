@@ -61,6 +61,7 @@ export function LinkScreen({
             <DetailField label="Lượt bấm">{link.clicks}</DetailField>
             <DetailField label="Link sản phẩm gốc">
               <Label
+                accessibilityRole="link"
                 className="text-link"
                 onPress={() => void openExternalUrl(link.originalUrl)}
               >
@@ -111,6 +112,7 @@ export function LinkScreen({
             )}
             {link.articleSlug && (
               <Label
+                accessibilityRole="link"
                 className="font-bold text-link"
                 onPress={() => void openSite(`/bai-viet/${link.articleSlug}`)}
               >

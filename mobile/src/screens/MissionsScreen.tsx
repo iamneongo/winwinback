@@ -162,23 +162,23 @@ export function MissionsScreen() {
                   : Lock;
             return (
               <Card key={item.key} className="gap-3">
-                <View className="flex-row items-start gap-3">
+                <View className="flex-row flex-wrap items-start gap-3">
                   <StatIcon
                     icon={Icon}
                     background="#eef7e2"
                     color="#3f8a2e"
                     size={40}
                   />
-                  <View className="flex-1">
+                  <View className="min-w-[120px] flex-1">
                     <Label className="font-bold text-sm leading-5">
                       {item.title}
                     </Label>
-                    <Label className="mt-1 text-xs leading-5 text-[#6681a7]">
+                    <Label className="mt-1 text-xs leading-5 text-muted">
                       {item.description}
                     </Label>
                   </View>
-                  <Text className="rounded-full bg-[#eafbe0] px-2 py-1 font-bold text-xs text-[#3f8a2e]">
-                    +{money(item.reward)}
+                  <Text className="ml-auto max-w-full shrink rounded-full bg-[#eafbe0] px-2 py-1 font-bold text-xs text-[#28711a]">
+                    +{money(item.reward).replace(/\./g, ".\u200b")}
                   </Text>
                 </View>
                 {item.progress && item.state !== "approved" && (

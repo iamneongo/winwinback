@@ -2,7 +2,8 @@ import { FilterDrawer, SortFields, type RecordSort } from "./FilterDrawer";
 import { SearchField } from "./SearchField";
 import { MotionModal as Modal } from "./MotionModal";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import {
   Copy,
   ExternalLink,
@@ -129,6 +130,9 @@ export function LinksTable() {
           cells: [
             <Pressable
               key="product"
+              accessibilityRole="button"
+              accessibilityLabel={`Chi tiết link ${link.title || link.shortCode}`}
+              hitSlop={4}
               onPress={() =>
                 navigation.navigate("Link", { code: link.shortCode })
               }
@@ -180,48 +184,61 @@ export function LinksTable() {
         animationType="fade"
         onRequestClose={() => setSelected(null)}
       >
-        <View className="flex-1 justify-center bg-black/40 p-6">
-          <Card className="gap-3">
-            <SectionHeader
-              title="Thao tác link"
-              action="Đóng"
-              onPress={() => setSelected(null)}
-            />
-            <Button
-              secondary
-              title={copied ? "Đã sao chép link" : "Sao chép link hoàn tiền"}
-              icon={<Copy size={16} color="#244a7c" />}
-              onPress={() => {
-                if (selected)
-                  void Clipboard.setStringAsync(
-                    `${apiUrl}/go/${selected.shortCode}`,
-                  )
-                    .then(() => setCopied(true))
-                    .catch(() =>
-                      setCopyError(
-                        "Không sao chép được link. Bạn có thể chọn Mở link hoàn tiền rồi chia sẻ từ trình duyệt.",
-                      ),
-                    );
-              }}
-            />
-            <Notice error={copyError} />
-            <Button
-              title={`Mua trên ${selected?.platform === "shopee" ? "Shopee" : "TikTok Shop"}`}
-              icon={<ShoppingBag size={16} color="#244a7c" />}
-              onPress={() => {
-                if (selected) void openSite(`/go/${selected.shortCode}`);
-              }}
-            />
-            <Button
-              secondary
-              title="Mở link hoàn tiền"
-              icon={<ExternalLink size={16} color="#244a7c" />}
-              onPress={() => {
-                if (selected) void openSite(`/go/${selected.shortCode}`);
-              }}
-            />
-          </Card>
-        </View>
+        <SafeAreaView className="flex-1 bg-black/40 px-5">
+          <ScrollView
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: "center",
+              paddingVertical: 20,
+            }}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View className="w-full max-w-[380px] self-center">
+              <Card className="gap-3">
+                <SectionHeader
+                  title="Thao tác link"
+                  action="Đóng"
+                  onPress={() => setSelected(null)}
+                />
+                <Button
+                  secondary
+                  title={
+                    copied ? "Đã sao chép link" : "Sao chép link hoàn tiền"
+                  }
+                  icon={<Copy size={16} color="#244a7c" />}
+                  onPress={() => {
+                    if (selected)
+                      void Clipboard.setStringAsync(
+                        `${apiUrl}/go/${selected.shortCode}`,
+                      )
+                        .then(() => setCopied(true))
+                        .catch(() =>
+                          setCopyError(
+                            "Không sao chép được link. Bạn có thể chọn Mở link hoàn tiền rồi chia sẻ từ trình duyệt.",
+                          ),
+                        );
+                  }}
+                />
+                <Notice error={copyError} />
+                <Button
+                  title={`Mua trên ${selected?.platform === "shopee" ? "Shopee" : "TikTok Shop"}`}
+                  icon={<ShoppingBag size={16} color="#244a7c" />}
+                  onPress={() => {
+                    if (selected) void openSite(`/go/${selected.shortCode}`);
+                  }}
+                />
+                <Button
+                  secondary
+                  title="Mở link hoàn tiền"
+                  icon={<ExternalLink size={16} color="#244a7c" />}
+                  onPress={() => {
+                    if (selected) void openSite(`/go/${selected.shortCode}`);
+                  }}
+                />
+              </Card>
+            </View>
+          </ScrollView>
+        </SafeAreaView>
       </Modal>
     </>
   );

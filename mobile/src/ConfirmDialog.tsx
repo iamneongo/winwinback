@@ -14,6 +14,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = "Hủy",
   pending = false,
   error,
   onCancel,
@@ -23,6 +24,7 @@ export function ConfirmDialog({
   title: string;
   description: string;
   confirmLabel: string;
+  cancelLabel?: string;
   pending?: boolean;
   error?: string;
   onCancel: () => void;
@@ -83,7 +85,7 @@ export function ConfirmDialog({
             <View className="flex-row gap-3">
               <View className="min-w-0 flex-1">
                 <Button
-                  title="Hủy"
+                  title={cancelLabel}
                   compact
                   secondary
                   disabled={pending}

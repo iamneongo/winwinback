@@ -43,6 +43,8 @@ import { ResourceProvider } from "./src/ResourceProvider";
 import { api } from "./src/api";
 import { LaunchScreen } from "./src/LaunchScreen";
 import { useReducedMotion } from "./src/useReducedMotion";
+import { PushProvider } from "./src/PushNotifications";
+import { pushNavigation } from "./src/push-navigation";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 WebBrowser.maybeCompleteAuthSession();
@@ -132,102 +134,105 @@ function AppContent() {
       key={session.data.user.id}
       load={(path, signal) => api(path, undefined, signal)}
     >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <NavigationContainer<RootStack>
-          theme={theme}
-          linking={{
-            prefixes: ["winwinback://", Linking.createURL("/")],
-            config: {
-              screens: {
-                Customer: {
-                  screens: {
-                    Overview: "dashboard",
-                    Orders: "dashboard/don-hang",
-                    Articles: "dashboard/bai-viet",
-                    Wallet: "dashboard/vi",
-                    Missions: "dashboard/nhiem-vu",
-                  },
-                },
-                Account: "dashboard/tai-khoan",
-                Notifications: "dashboard/thong-bao",
-                Order: "dashboard/don-hang/:id",
-                Draw: "dashboard/rut-tham",
-                Contact: "dashboard/lien-he",
-                Link: "dashboard/link/:code",
-              },
-            },
-          }}
+      <PushProvider key={session.data.user.id} userId={session.data.user.id}>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <Stack.Navigator
-            screenOptions={{
-              animation: reducedMotion ? "fade" : "default",
-              header: () => <CustomerHeader />,
-              headerTintColor: "#0d315d",
-              headerTitleStyle: { fontFamily: "Arimo-Bold", fontSize: 16 },
-              contentStyle: { backgroundColor: "white" },
+          <NavigationContainer<RootStack>
+            ref={pushNavigation}
+            theme={theme}
+            linking={{
+              prefixes: ["winwinback://", Linking.createURL("/")],
+              config: {
+                screens: {
+                  Customer: {
+                    screens: {
+                      Overview: "dashboard",
+                      Orders: "dashboard/don-hang",
+                      Articles: "dashboard/bai-viet",
+                      Wallet: "dashboard/vi",
+                      Missions: "dashboard/nhiem-vu",
+                    },
+                  },
+                  Account: "dashboard/tai-khoan",
+                  Notifications: "dashboard/thong-bao",
+                  Order: "dashboard/don-hang/:id",
+                  Draw: "dashboard/rut-tham",
+                  Contact: "dashboard/lien-he",
+                  Link: "dashboard/link/:code",
+                },
+              },
             }}
           >
-            <Stack.Screen
-              name="Customer"
-              component={CustomerNavigator}
-              options={{ headerShown: false }}
-            />
-            <Stack.Screen
-              name="Account"
-              component={AccountScreen}
-              options={{ title: "Cài đặt" }}
-            />
-            <Stack.Screen
-              name="Notifications"
-              component={NotificationsScreen}
-              options={{ title: "Thông báo" }}
-            />
-            <Stack.Screen
-              name="Draw"
-              component={DrawScreen}
-              options={{ title: "Rút thăm may mắn" }}
-            />
-            <Stack.Screen
-              name="Order"
-              component={OrderDetailScreen}
-              options={{ title: "Chi tiết đơn hàng" }}
-            />
-            <Stack.Screen
-              name="Transaction"
-              component={TransactionScreen}
-              options={{ title: "Chi tiết giao dịch" }}
-            />
-            <Stack.Screen
-              name="Withdrawal"
-              component={WithdrawalScreen}
-              options={{ title: "Yêu cầu rút tiền" }}
-            />
-            <Stack.Screen
-              name="Notification"
-              component={NotificationScreen}
-              options={{ title: "Thông báo" }}
-            />
-            <Stack.Screen
-              name="Contact"
-              component={ContactScreen}
-              options={{ title: "Liên hệ hỗ trợ" }}
-            />
-            <Stack.Screen
-              name="Policy"
-              component={PolicyScreen}
-              options={{ title: "Chính sách & Hỗ trợ" }}
-            />
-            <Stack.Screen
-              name="Link"
-              component={LinkScreen}
-              options={{ title: "Chi tiết link" }}
-            />
-          </Stack.Navigator>
-        </NavigationContainer>
-      </KeyboardAvoidingView>
+            <Stack.Navigator
+              screenOptions={{
+                animation: reducedMotion ? "fade" : "default",
+                header: () => <CustomerHeader />,
+                headerTintColor: "#0d315d",
+                headerTitleStyle: { fontFamily: "Arimo-Bold", fontSize: 16 },
+                contentStyle: { backgroundColor: "white" },
+              }}
+            >
+              <Stack.Screen
+                name="Customer"
+                component={CustomerNavigator}
+                options={{ headerShown: false }}
+              />
+              <Stack.Screen
+                name="Account"
+                component={AccountScreen}
+                options={{ title: "Cài đặt" }}
+              />
+              <Stack.Screen
+                name="Notifications"
+                component={NotificationsScreen}
+                options={{ title: "Thông báo" }}
+              />
+              <Stack.Screen
+                name="Draw"
+                component={DrawScreen}
+                options={{ title: "Rút thăm may mắn" }}
+              />
+              <Stack.Screen
+                name="Order"
+                component={OrderDetailScreen}
+                options={{ title: "Chi tiết đơn hàng" }}
+              />
+              <Stack.Screen
+                name="Transaction"
+                component={TransactionScreen}
+                options={{ title: "Chi tiết giao dịch" }}
+              />
+              <Stack.Screen
+                name="Withdrawal"
+                component={WithdrawalScreen}
+                options={{ title: "Yêu cầu rút tiền" }}
+              />
+              <Stack.Screen
+                name="Notification"
+                component={NotificationScreen}
+                options={{ title: "Thông báo" }}
+              />
+              <Stack.Screen
+                name="Contact"
+                component={ContactScreen}
+                options={{ title: "Liên hệ hỗ trợ" }}
+              />
+              <Stack.Screen
+                name="Policy"
+                component={PolicyScreen}
+                options={{ title: "Chính sách & Hỗ trợ" }}
+              />
+              <Stack.Screen
+                name="Link"
+                component={LinkScreen}
+                options={{ title: "Chi tiết link" }}
+              />
+            </Stack.Navigator>
+          </NavigationContainer>
+        </KeyboardAvoidingView>
+      </PushProvider>
     </ResourceProvider>
   );
 }

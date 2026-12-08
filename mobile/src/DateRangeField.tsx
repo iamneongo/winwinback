@@ -61,12 +61,12 @@ export function DateFields({
           setMonth(new Date(initial.getFullYear(), initial.getMonth(), 1));
           setOpen(true);
         }}
-        className="min-h-10 flex-row items-center gap-2 rounded-2xl border border-[#d9e5f4] bg-white px-3 py-2.5"
+        className="min-h-12 flex-row items-center gap-2 rounded-2xl border border-[#d9e5f4] bg-white px-3 py-2.5"
       >
         <CalendarDays size={16} color="#3d70b6" />
         <Text
           numberOfLines={1}
-          className={`flex-1 font-sans text-xs ${from ? "text-[#35537c]" : "text-[#8ba0bd]"}`}
+          className={`flex-1 font-sans text-xs ${from ? "text-[#35537c]" : "text-muted"}`}
         >
           {from
             ? `${display(from)}${to ? ` — ${display(to)}` : ""}`
@@ -88,7 +88,7 @@ export function DateFields({
             }}
             keyboardShouldPersistTaps="handled"
           >
-            <View className="rounded-xl border border-line bg-white p-3">
+            <View className="w-full max-w-[400px] self-center rounded-xl border border-line bg-white p-3">
               <View className="flex-row items-center justify-between">
                 <Pressable
                   accessibilityRole="button"

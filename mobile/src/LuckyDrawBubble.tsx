@@ -140,7 +140,7 @@ export function LuckyDrawBubble() {
   );
   /* eslint-enable react-hooks/refs, react-hooks/purity */
   const [dismissed, setDismissed] = useState(false);
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [foreground, setForeground] = useState(
     AppState.currentState === "active",
   );
@@ -148,11 +148,35 @@ export function LuckyDrawBubble() {
   const [shine] = useState(() => new Animated.Value(-70));
   const data = useResource<MobileDraw>("draw");
   useEffect(() => {
-    const subscription = AppState.addEventListener("change", (state) =>
-      setForeground(state === "active"),
-    );
+    const subscription = AppState.addEventListener("change", (state) => {
+      setForeground(state === "active");
+      if (state === "active") setNow(Date.now());
+    });
     return () => subscription.remove();
   }, []);
+  const startAt = data.data?.nextPeriod?.startAt;
+  const endAt = data.data?.nextPeriod?.endAt;
+  useEffect(() => {
+    if (!focused || !foreground || dismissed) return;
+    const current = Date.now();
+    const boundaries = [startAt, endAt]
+      .map((value) => (value ? new Date(value).getTime() : NaN))
+      .filter(Number.isFinite);
+    const crossedBoundary = boundaries.some(
+      (value) => value > now && value <= current,
+    );
+    const nextBoundary = boundaries
+      .filter((value) => value > current)
+      .sort((a, b) => a - b)[0];
+    if (!crossedBoundary && nextBoundary === undefined) return;
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      crossedBoundary
+        ? 0
+        : Math.min(nextBoundary - current + 50, 2_147_483_647),
+    );
+    return () => clearTimeout(timer);
+  }, [startAt, endAt, focused, foreground, dismissed, now]);
   useEffect(() => {
     if (reduced || !focused || keyboard || dismissed || !foreground) return;
     const driver = Platform.OS !== "web";

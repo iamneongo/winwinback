@@ -140,6 +140,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ disabled: pending || disabled, busy: pending }}
       disabled={pending || disabled}
       onPress={onPress}
@@ -161,11 +162,13 @@ export function Button({
       {!secondary && <PrimarySurface />}
       <View
         pointerEvents="none"
-        className="flex-row items-center justify-center gap-2"
+        className="min-w-0 shrink flex-row items-center justify-center gap-2"
         style={{ zIndex: 1 }}
       >
         {pending ? <ActivityIndicator size="small" color="#0d315d" /> : icon}
-        <Text className="font-bold text-sm text-ink">{title}</Text>
+        <Text className="shrink text-center font-bold text-sm leading-5 text-ink">
+          {title}
+        </Text>
         {!pending && iconEnd}
       </View>
     </Pressable>
@@ -177,6 +180,11 @@ export function Field({
   inputRef,
   error,
   compact = false,
+  rightAccessory,
+  className = "",
+  style,
+  onFocus,
+  onBlur,
   ...props
 }: TextInputProps & {
   label: string;
@@ -184,7 +192,9 @@ export function Field({
   inputRef?: Ref<ComponentRef<typeof TextInput>>;
   error?: string;
   compact?: boolean;
+  rightAccessory?: ReactNode;
 }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View className="gap-2">
       <Label className="font-bold text-xs">{label}</Label>
@@ -193,6 +203,7 @@ export function Field({
           <View
             pointerEvents="none"
             className="absolute bottom-0 left-3 top-0 justify-center"
+            style={{ zIndex: 1 }}
           >
             {startIcon}
           </View>
@@ -200,10 +211,35 @@ export function Field({
         <TextInput
           ref={inputRef}
           accessibilityLabel={label}
-          placeholderTextColor="#6c86a9"
-          className={`${compact ? "min-h-11 text-sm" : "min-h-12 text-base"} rounded-2xl border border-line bg-white px-3 py-3 font-sans text-ink ${startIcon ? "pl-10" : ""}`}
+          placeholderTextColor="#58749a"
+          selectionColor="#188437"
+          className={`${compact ? "min-h-11 text-sm" : "min-h-12 text-base"} rounded-2xl border border-line bg-white px-3 py-3 font-sans text-ink ${startIcon ? "pl-10" : ""} ${rightAccessory ? "pr-12" : ""} ${className}`}
           {...props}
+          accessibilityState={{
+            ...props.accessibilityState,
+            disabled: props.editable === false,
+          }}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+          style={[
+            style,
+            {
+              borderColor: error ? "#b42318" : focused ? "#188437" : "#e1eaf6",
+              opacity: props.editable === false ? 0.6 : 1,
+            },
+          ]}
         />
+        {rightAccessory && (
+          <View className="absolute bottom-0 right-0 top-0 justify-center">
+            {rightAccessory}
+          </View>
+        )}
       </View>
       {error && (
         <Text
@@ -246,7 +282,7 @@ export function Notice({
 export function Empty({ children }: PropsWithChildren) {
   return (
     <View className="rounded-xl border border-dashed border-[#cbd9ec] bg-surface px-3 py-5">
-      <Label className="text-center text-[#6681a7]">{children}</Label>
+      <Label className="text-center text-muted">{children}</Label>
     </View>
   );
 }
@@ -308,6 +344,7 @@ export function Screen({
             {refresh && (
               <Button
                 title="Thử lại"
+                pending={Boolean(loading)}
                 onPress={() => void refresh()}
                 secondary
               />
@@ -368,7 +405,7 @@ export function Metric({
         {icon ?? (
           <SvgXml xml={metricArtwork[index % 4]} width={48} height={48} />
         )}
-        <View className="flex-1">
+        <View className="min-w-0 flex-1">
           <Text className="font-sans text-xs leading-4 text-[#536f98]">
             {label}
           </Text>
@@ -426,7 +463,7 @@ export function SummaryCard({
     <Card className="min-h-[132px] px-5 py-5">
       <View className="flex-row items-start gap-4">
         {icon}
-        <View className="flex-1">
+        <View className="min-w-0 flex-1">
           <Text className="font-sans text-sm leading-5 text-[#34527d]">
             {label}
           </Text>
@@ -434,7 +471,7 @@ export function SummaryCard({
             {value}
           </Text>
           <View className="mt-3">
-            <Label className="text-xs leading-4 text-[#7790b1]">{detail}</Label>
+            <Label className="text-xs leading-4 text-muted">{detail}</Label>
           </View>
         </View>
       </View>
@@ -455,9 +492,11 @@ export function TextLink({
       accessibilityRole="button"
       onPress={onPress}
       hitSlop={compact ? 12 : undefined}
-      className={`${compact ? "min-h-4" : "min-h-12"} flex-row items-center gap-1 self-start active:opacity-60`}
+      className={`${compact ? "min-h-4" : "min-h-12"} max-w-full shrink flex-row items-center gap-1 self-start active:opacity-60`}
     >
-      <Text className="font-bold text-xs leading-4 text-link">{title}</Text>
+      <Text className="shrink font-bold text-xs leading-4 text-link">
+        {title}
+      </Text>
       <ArrowRight size={14} color="#1766e7" />
     </Pressable>
   );

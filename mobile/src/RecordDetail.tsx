@@ -59,7 +59,7 @@ export function DetailSection({
       >
         {title}
       </Text>
-      <View>{children}</View>
+      <View className="min-w-0">{children}</View>
     </View>
   );
 }
@@ -84,14 +84,15 @@ export function DetailField({
         className={`${stacked ? "w-full" : "flex-1"} min-w-0 flex-row items-start gap-2`}
       >
         <Label className="min-w-0 flex-1 shrink text-sm leading-5 text-[#173861]">
-          {children || "—"}
+          {children === 0 ? 0 : children || "—"}
         </Label>
         {copyValue && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Sao chép ${label.toLowerCase()}`}
+            accessibilityHint={copied ? "Đã sao chép" : undefined}
             className="min-h-6 w-7 shrink-0 items-center justify-center"
-            hitSlop={8}
+            hitSlop={12}
             onPress={() =>
               void Clipboard.setStringAsync(copyValue)
                 .then(() => setCopied(true))

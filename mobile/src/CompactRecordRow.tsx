@@ -57,8 +57,8 @@ export function CompactRecordRow({
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel}
             onPress={onOpen}
-            hitSlop={4}
-            className="min-h-5 min-w-0 flex-1 justify-center"
+            hitSlop={{ top: 14, bottom: 14, left: 0, right: 0 }}
+            className="min-h-5 min-w-0 flex-1 justify-center active:opacity-60"
           >
             <Text
               numberOfLines={1}
@@ -73,8 +73,8 @@ export function CompactRecordRow({
           accessibilityRole="button"
           accessibilityLabel={`Xem ${title}`}
           onPress={onOpen}
-          hitSlop={2}
-          className="min-h-10 min-w-0 flex-row items-center gap-2"
+          hitSlop={4}
+          className="min-h-10 min-w-0 flex-row items-center gap-2 active:opacity-60"
         >
           <View className="min-w-0 flex-1 gap-1">
             {metadata}

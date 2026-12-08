@@ -115,7 +115,7 @@ export function PasteLinkHero({
           value={value}
           onChangeText={onChange}
           placeholder="Dán link sản phẩm..."
-          placeholderTextColor="#71818e"
+          placeholderTextColor="#58749a"
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"

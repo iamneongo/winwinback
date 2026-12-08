@@ -1,4 +1,5 @@
 import { Pressable, View } from "react-native";
+import { useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FileText, Gift, Home, ShoppingBag, Wallet } from "lucide-react-native";
@@ -27,6 +28,7 @@ export function CustomerDock({
 }) {
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardVisible();
+  const [pressed, setPressed] = useState<keyof CustomerTabs | null>(null);
   if (keyboardVisible) return null;
   return (
     <View
@@ -64,6 +66,8 @@ export function CustomerDock({
               accessibilityState={{ selected: active }}
               aria-selected={active}
               onPress={() => onSelect(name)}
+              onPressIn={() => setPressed(name)}
+              onPressOut={() => setPressed(null)}
               style={{
                 width: 50,
                 height: 50,
@@ -75,6 +79,7 @@ export function CustomerDock({
                   : "transparent",
                 borderWidth: active ? 1 : 0,
                 borderColor: "#ffffff",
+                opacity: pressed === name ? 0.65 : 1,
               }}
             >
               <View pointerEvents="none" style={{ zIndex: 1 }}>

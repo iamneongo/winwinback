@@ -150,6 +150,7 @@ export function AuthScreen() {
     setAttempted(true);
     setBusyAction("email");
     setUnverified(false);
+    setMessage({});
     const mail = email.trim();
     if (active !== "reset" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
       setMessage({ error: "Vui lòng nhập email hợp lệ." });
@@ -324,7 +325,10 @@ export function AuthScreen() {
                   editable={!busy}
                   placeholder="Nhập email của bạn"
                   value={email}
-                  onChangeText={setEmail}
+                  onChangeText={(value) => {
+                    setEmail(value);
+                    setMessage({});
+                  }}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoComplete="email"
@@ -343,32 +347,42 @@ export function AuthScreen() {
                     }
                     error={
                       attempted && !password
-                        ? "Nhập mật khẩu để đăng nhập."
+                        ? active === "login"
+                          ? "Nhập mật khẩu để đăng nhập."
+                          : "Nhập mật khẩu mới."
                         : undefined
                     }
                     editable={!busy}
-                    className="min-h-12 rounded-2xl border border-line bg-white py-3 pl-3 pr-12 font-sans text-base text-ink"
+                    rightAccessory={
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          show ? "Ẩn mật khẩu" : "Hiện mật khẩu"
+                        }
+                        accessibilityState={{ disabled: busy }}
+                        disabled={busy}
+                        onPress={() => setShow(!show)}
+                        className="size-12 items-center justify-center active:opacity-60"
+                      >
+                        {show ? (
+                          <EyeOff size={18} color="#58749a" />
+                        ) : (
+                          <Eye size={18} color="#58749a" />
+                        )}
+                      </Pressable>
+                    }
                     placeholder="Nhập mật khẩu"
                     value={password}
-                    onChangeText={setPassword}
+                    onChangeText={(value) => {
+                      setPassword(value);
+                      setMessage({});
+                    }}
                     secureTextEntry={!show}
                     autoCapitalize="none"
                     autoComplete={
                       active === "login" ? "current-password" : "new-password"
                     }
                   />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                    onPress={() => setShow(!show)}
-                    className="absolute right-0 top-8 size-12 items-center justify-center"
-                  >
-                    {show ? (
-                      <EyeOff size={18} color="#58749a" />
-                    ) : (
-                      <Eye size={18} color="#58749a" />
-                    )}
-                  </Pressable>
                 </View>
               )}
               {(active === "register" || active === "reset") && (
@@ -486,6 +500,7 @@ export function AuthScreen() {
                 <Label className="text-xs text-muted">
                   Khi đăng ký, bạn đồng ý với{" "}
                   <Text
+                    accessibilityRole="link"
                     onPress={() => void Linking.openURL(`${apiUrl}/dieu-khoan`)}
                     className="text-link"
                   >

@@ -2,6 +2,7 @@ import { ConfirmDialog } from "../ConfirmDialog";
 import { UserAvatar } from "../UserAvatar";
 import { BottomDrawer } from "../BottomDrawer";
 import { AppToggle } from "../AppToggle";
+import { PushPreferences } from "../PushNotifications";
 import { useRef, useState } from "react";
 import { Keyboard, Pressable, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -160,7 +161,7 @@ function BankPanel({
               <View className="flex-row items-start gap-2">
                 <View className="flex-1">
                   <Label className="font-bold text-sm">{saved.bankName}</Label>
-                  <Label className="text-xs text-[#718bad]">
+                  <Label className="text-xs text-muted">
                     •••• {saved.bankAccount.slice(-4)} · {saved.accountHolder}
                   </Label>
                 </View>
@@ -255,22 +256,27 @@ function PasswordField({
         secureTextEntry={!visible}
         editable={!disabled}
         autoCapitalize="none"
-        className="min-h-11 rounded-2xl border border-line bg-white py-3 pl-3 pr-12 font-sans text-sm text-ink"
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          visible ? `Ẩn ${label.toLowerCase()}` : `Hiện ${label.toLowerCase()}`
+        rightAccessory={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              visible
+                ? `Ẩn ${label.toLowerCase()}`
+                : `Hiện ${label.toLowerCase()}`
+            }
+            accessibilityState={{ disabled }}
+            disabled={disabled}
+            onPress={() => setVisible(!visible)}
+            className="size-11 items-center justify-center active:opacity-60"
+          >
+            {visible ? (
+              <EyeOff size={18} color="#58749a" />
+            ) : (
+              <Eye size={18} color="#58749a" />
+            )}
+          </Pressable>
         }
-        onPress={() => setVisible(!visible)}
-        className="absolute bottom-0 right-0 size-11 items-center justify-center"
-      >
-        {visible ? (
-          <EyeOff size={18} color="#58749a" />
-        ) : (
-          <Eye size={18} color="#58749a" />
-        )}
-      </Pressable>
+      />
     </View>
   );
 }
@@ -426,6 +432,7 @@ export function AccountScreen() {
             refresh={data.refresh}
           />
           <Security />
+          <PushPreferences />
           <Preferences user={data.data.user} />
           <View className="gap-2 border-b border-line py-4">
             <Title>Hỗ trợ & chính sách</Title>

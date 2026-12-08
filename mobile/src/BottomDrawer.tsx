@@ -87,9 +87,10 @@ export function BottomDrawer({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={closeLabel}
+              accessibilityState={{ disabled: !dismissible }}
               disabled={!dismissible}
               onPress={close}
-              className="size-11 items-center justify-center"
+              className={`size-12 items-center justify-center rounded-full active:bg-surface ${!dismissible ? "opacity-40" : ""}`}
             >
               <X size={20} color="#58749a" />
             </Pressable>

@@ -1,63 +1,162 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import {
-  ActivityIndicator,
   Animated,
   Easing,
+  AppState,
   Image,
   Platform,
   Text,
+  UIManager,
   View,
 } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { LottieViewProps } from "lottie-react-native";
 import { useReducedMotion } from "./useReducedMotion";
+
+const logoAnimation = require("../assets/animations/launch-logo.json");
+// Older installed development clients must remain usable until their native update.
+const hasLottie =
+  Platform.OS === "web" ||
+  UIManager.hasViewManagerConfig("LottieAnimationView");
+const LottieLogo = lazy<ComponentType<LottieViewProps>>(() =>
+  import("./LaunchPlayer")
+    .then(({ LaunchPlayer: Player }) => ({ default: Player }))
+    .catch((error: unknown) => {
+      if (__DEV__) console.warn("Launch animation unavailable", error);
+      return { default: StaticLogo };
+    }),
+);
+
+function StaticLogo() {
+  return (
+    <Image
+      source={require("../assets/animations/launch-logo.png")}
+      style={{ width: 144, height: 144, borderRadius: 28 }}
+    />
+  );
+}
 
 export function LaunchScreen() {
   const reduced = useReducedMotion();
-  const [progress] = useState(() => new Animated.Value(0));
+  const insets = useSafeAreaInsets();
+  const [loading] = useState(() => new Animated.Value(0));
+  const [failed, setFailed] = useState(false);
+  const [foreground, setForeground] = useState(
+    () =>
+      AppState.currentState !== "background" &&
+      AppState.currentState !== "inactive",
+  );
   useEffect(() => {
-    const animation = Animated.timing(progress, {
-      toValue: 1,
-      duration: reduced ? 0 : 420,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: Platform.OS !== "web",
-      isInteraction: false,
-    });
+    const subscription = AppState.addEventListener("change", (state) =>
+      setForeground(state === "active"),
+    );
+    return () => subscription.remove();
+  }, []);
+  useEffect(() => {
+    if (reduced || !foreground) {
+      loading.setValue(0.5);
+      return;
+    }
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(loading, {
+          toValue: 1,
+          duration: 1100,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: Platform.OS !== "web",
+          isInteraction: false,
+        }),
+        Animated.delay(150),
+        Animated.timing(loading, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: Platform.OS !== "web",
+          isInteraction: false,
+        }),
+      ]),
+    );
     animation.start();
     return () => animation.stop();
-  }, [progress, reduced]);
+  }, [loading, reduced, foreground]);
   return (
-    <View className="flex-1 items-center justify-center bg-white px-8">
-      <Animated.View
-        style={{
-          alignItems: "center",
-          opacity: progress,
-          transform: reduced
-            ? []
-            : [
+    <View
+      testID="launch-screen"
+      style={{
+        flex: 1,
+        backgroundColor: "#f2f7ee",
+        paddingTop: insets.top,
+        paddingHorizontal: 24,
+      }}
+    >
+      <StatusBar style="dark" />
+      <View className="flex-1 items-center justify-center">
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ width: 144, height: 144 }}
+        >
+          {!hasLottie || reduced || failed || !foreground ? (
+            <StaticLogo />
+          ) : (
+            <Suspense fallback={<StaticLogo />}>
+              <LottieLogo
+                source={logoAnimation}
+                autoPlay
+                loop={false}
+                resizeMode="contain"
+                style={{ width: 144, height: 144 }}
+                webStyle={{ width: 144, height: 144 }}
+                onAnimationFailure={() => setFailed(true)}
+              />
+            </Suspense>
+          )}
+        </View>
+        <Text
+          accessibilityRole="header"
+          className="mt-4 text-center font-bold text-[34px] leading-[42px] tracking-tight text-[#0d315d]"
+        >
+          Win-Win <Text className="text-[#188437]">Back</Text>
+        </Text>
+      </View>
+      <View
+        className="items-center gap-3"
+        style={{ paddingBottom: Math.max(insets.bottom + 32, 56) }}
+      >
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel="Đang mở Win-Win Back"
+          accessibilityState={{ busy: true }}
+          style={{
+            width: 84,
+            height: 2,
+            borderRadius: 1,
+            overflow: "hidden",
+            backgroundColor: "rgba(24,132,55,0.15)",
+          }}
+        >
+          <Animated.View
+            style={{
+              width: 28,
+              height: 2,
+              borderRadius: 1,
+              backgroundColor: "#188437",
+              transform: [
                 {
-                  scale: progress.interpolate({
+                  translateX: loading.interpolate({
                     inputRange: [0, 1],
-                    outputRange: [0.94, 1],
+                    outputRange: [-28, 84],
                   }),
                 },
               ],
-        }}
-      >
-        <Image
-          source={require("../assets/icon.png")}
-          accessibilityLabel="Win-Win Back"
-          style={{ width: 88, height: 88, borderRadius: 22 }}
-        />
-        <Text className="mt-5 font-bold text-2xl text-ink">Win-Win Back</Text>
-        <Text className="mt-2 font-sans text-sm text-muted">
-          Đang mở tài khoản của bạn…
-        </Text>
-        <View className="mt-7">
-          <ActivityIndicator
-            accessibilityLabel="Đang kiểm tra đăng nhập"
-            color="#188437"
+            }}
           />
         </View>
-      </Animated.View>
+        <Text className="text-center font-sans text-xs leading-5 text-[#49688f]">
+          Đang tải…
+        </Text>
+      </View>
     </View>
   );
 }

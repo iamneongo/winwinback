@@ -31,9 +31,14 @@ import { Button, Card, Label, Screen, StatIcon, Title } from "../ui";
 function Countdown({ endAt }: { endAt: string | null }) {
   const [now, setNow] = useState(() => Date.now());
   const focused = useIsFocused();
+  const endTime = endAt ? new Date(endAt).getTime() : NaN;
   useEffect(() => {
-    if (!focused || !endAt) return;
-    const tick = () => setNow(Date.now());
+    if (!focused || !Number.isFinite(endTime)) return;
+    const tick = () => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= endTime) clearInterval(timer);
+    };
     const timer = setInterval(() => {
       if (AppState.currentState === "active") tick();
     }, 1000);
@@ -44,9 +49,9 @@ function Countdown({ endAt }: { endAt: string | null }) {
       clearInterval(timer);
       subscription.remove();
     };
-  }, [focused, endAt]);
-  const seconds = endAt
-    ? Math.max(0, Math.floor((new Date(endAt).getTime() - now) / 1000))
+  }, [focused, endTime]);
+  const seconds = Number.isFinite(endTime)
+    ? Math.max(0, Math.floor((endTime - now) / 1000))
     : null;
   const units =
     seconds === null
@@ -80,9 +85,9 @@ function Countdown({ endAt }: { endAt: string | null }) {
           </View>
         ))}
       </View>
-      {(!endAt || seconds === 0) && (
+      {(seconds === null || seconds === 0) && (
         <Label className="border-t border-white/65 px-3 py-2 text-center text-[11px] text-[#315a78]">
-          {!endAt
+          {seconds === null
             ? "Chưa có lịch quay mới"
             : "Kỳ quay đã đóng · chờ công bố kết quả"}
         </Label>
@@ -113,6 +118,7 @@ export function DrawScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setRules(true)}
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                 className="min-h-8 self-start flex-row items-center gap-1.5 rounded-full bg-white/85 px-3 py-1"
               >
                 <CircleHelp size={14} color="#168b2b" />
@@ -191,7 +197,7 @@ export function DrawScreen() {
                     {value}
                   </Text>
                   {!!hint && (
-                    <Label className="text-[11px] leading-4 text-[#5f7b97]">
+                    <Label className="text-[11px] leading-4 text-muted">
                       {hint}
                     </Label>
                   )}
@@ -374,11 +380,14 @@ export function DrawScreen() {
             contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
           >
             <Card className="gap-4 p-5">
-              <View className="flex-row justify-between">
-                <Title>Cách chơi & quy tắc</Title>
+              <View className="flex-row items-center justify-between gap-2">
+                <View className="min-w-0 flex-1">
+                  <Title>Cách chơi & quy tắc</Title>
+                </View>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Đóng quy tắc"
+                  className="size-12 items-center justify-center rounded-full active:bg-surface"
                   onPress={() => setRules(false)}
                 >
                   <X size={22} color="#0d315d" />

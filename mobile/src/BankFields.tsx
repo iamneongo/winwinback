@@ -49,7 +49,13 @@ export function BankFields({
           }}
           className="min-h-12 flex-row items-center gap-3 rounded-2xl border border-line bg-white px-3 py-2"
         >
-          {selected && <BankLogo logo={selected.logo} code={selected.code} />}
+          {selected && (
+            <BankLogo
+              key={selected.code}
+              logo={selected.logo}
+              code={selected.code}
+            />
+          )}
           <Label className="flex-1">{value.bankName || "Chọn ngân hàng"}</Label>
           <ChevronDown size={18} color="#6681a7" />
         </Pressable>
@@ -92,11 +98,13 @@ export function BankFields({
           />
           <View
             accessibilityViewIsModal
-            className="overflow-hidden rounded-t-[28px] bg-white"
+            className="w-full self-center overflow-hidden rounded-t-[28px] bg-white"
             style={{
               height: Math.round(height * 0.64),
               maxHeight: height - insets.top - 16,
               paddingBottom: insets.bottom,
+              maxWidth: 640,
+              flexShrink: 1,
             }}
           >
             <View className="items-center pt-3">
@@ -108,7 +116,7 @@ export function BankFields({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Đóng chọn ngân hàng"
-                  className="size-10 items-center justify-center rounded-full bg-surface"
+                  className="size-12 items-center justify-center rounded-full bg-surface active:opacity-60"
                   onPress={() => {
                     Keyboard.dismiss();
                     setOpen(false);
@@ -127,6 +135,7 @@ export function BankFields({
               />
             </View>
             <FlatList
+              style={{ flex: 1, minHeight: 0 }}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
               ListEmptyComponent={

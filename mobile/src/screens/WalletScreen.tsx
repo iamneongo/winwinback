@@ -424,6 +424,8 @@ export function WalletScreen() {
               .map((item) => (
                 <Pressable
                   key={item.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Bổ sung thông tin yêu cầu rút tiền ${item.id}`}
                   onPress={() =>
                     navigation.navigate("Withdrawal", { id: item.id })
                   }
@@ -551,6 +553,7 @@ export function TransactionScreen({
         <DetailField label="Đơn hàng liên quan">
           {transaction.orderId ? (
             <Label
+              accessibilityRole="button"
               className="text-link"
               onPress={() =>
                 navigation.navigate("Order", { id: transaction.orderId! })

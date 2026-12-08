@@ -29,12 +29,13 @@ export function SearchField({
         <Text className="font-bold text-xs leading-6 text-ink">{label}</Text>
       )}
       <View
-        className={`min-h-12 flex-row items-center gap-2 rounded-2xl border bg-white px-3 ${focused ? "border-[#8bd950]" : "border-line"}`}
+        className={`min-h-12 flex-row items-center gap-2 rounded-2xl border bg-white pl-3 ${focused ? "border-[#188437]" : "border-line"} ${props.editable === false ? "opacity-60" : ""}`}
       >
         <Search size={18} color="#58749a" />
         <TextInput
           accessibilityLabel={label}
-          placeholderTextColor="#6c86a9"
+          placeholderTextColor="#58749a"
+          selectionColor="#188437"
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
@@ -56,9 +57,9 @@ export function SearchField({
             accessibilityRole="button"
             accessibilityLabel={`Xóa ${label.toLowerCase()}`}
             disabled={props.editable === false}
-            hitSlop={6}
+            accessibilityState={{ disabled: props.editable === false }}
             onPress={() => onChangeText?.("")}
-            className="size-8 items-center justify-center"
+            className="size-12 items-center justify-center active:opacity-60"
           >
             <X size={16} color="#58749a" />
           </Pressable>

@@ -74,11 +74,11 @@ export function ContactScreen() {
                   />
                   <View className="flex-1">
                     <Label className="font-bold text-sm">{label}</Label>
-                    <Label className="mt-0.5 text-xs leading-5 text-[#6882a5]">
+                    <Label className="mt-0.5 text-xs leading-5 text-muted">
                       {description}
                     </Label>
                   </View>
-                  <Label className="font-bold text-xs text-[#8298b6]">
+                  <Label className="font-bold text-xs text-muted">
                     {href.startsWith("mailto:") ? "Gửi email →" : "Mở →"}
                   </Label>
                 </View>
