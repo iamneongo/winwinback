@@ -7,6 +7,7 @@ import { DetailField, DetailSection, RecordDetail } from "@/components/detail/Re
 import { requireAdmin } from "@/lib/auth/guards";
 import { formatVnd } from "@/lib/config";
 import { getFundBalance } from "@/lib/lucky-draw/service";
+import { drawWinnerSelectionLabel } from "../../../../../shared/draw-policy";
 import { isUuid } from "@/lib/is-uuid";
 import { DrawButton, UpdatePeriodForm } from "../LuckyDrawForms";
 
@@ -74,6 +75,8 @@ export default async function AdminPeriodDetailPage({ params, searchParams }: { 
     <DetailSection title="Kỳ quay">
       <DetailField label="Trạng thái">{period.status === "drawn" ? "Đã quay" : "Đang mở"}</DetailField>
       <DetailField label="Thời gian áp dụng">{period.startAt.toLocaleString("vi-VN")} – {period.endAt.toLocaleString("vi-VN")}</DetailField>
+      <DetailField label="Ngày trao thưởng (UTC+7)">{period.awardAt?.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) ?? "Chưa đặt lịch"}</DetailField>
+      <DetailField label="Quy tắc nhận giải">{drawWinnerSelectionLabel(period.winnerSelection)}</DetailField>
       <DetailField label="Số trúng">{period.winningNumber ?? "Chưa quay"}</DetailField>
       <DetailField label="Kết quả">{period.exactMatch === null ? "Chưa có kết quả" : period.exactMatch ? "Trùng chính xác" : "Phiếu gần nhất"}</DetailField>
       <DetailField label="Quỹ tại thời điểm quay">{formatVnd(period.potTotal)}</DetailField>
@@ -104,8 +107,8 @@ export default async function AdminPeriodDetailPage({ params, searchParams }: { 
     </section>}
     {period.status === "open" && <section className="rounded-xl border border-[#dfe9f5] bg-white p-4 sm:p-5">
       <h2 className="mb-1 text-sm font-bold text-[#173861]">Chỉnh sửa kỳ đang mở</h2>
-      <p className="mb-4 text-xs leading-5 text-[#58749a]">Có thể đổi lịch và tăng ngân sách trước khi quay. Sau khi kỳ bắt đầu, không thể giảm giải thưởng đã công bố; chỉ quay sau giờ đóng kỳ.</p>
-      <UpdatePeriodForm periodId={period.id} period={{ name: period.name, startAt: vnDateTimeInput(period.startAt), endAt: vnDateTimeInput(period.endAt), adminContribution: period.adminContribution, includeCommissionFund: period.includeCommissionFund, fundingNote: period.fundingNote }} />
+      <p className="mb-4 text-xs leading-5 text-[#58749a]">Trước ngày mở có thể chỉnh lịch. Khi kỳ đã bắt đầu, lịch đã công bố và mức thưởng tối thiểu được giữ nguyên. Kỳ cũ chưa có lịch trao thưởng cần được bổ sung; admin thực hiện quay vào lịch đã đặt.</p>
+      <UpdatePeriodForm periodId={period.id} period={{ name: period.name, startAt: vnDateTimeInput(period.startAt), endAt: vnDateTimeInput(period.endAt), awardAt: period.awardAt ? vnDateTimeInput(period.awardAt) : null, winnerSelection: period.winnerSelection, adminContribution: period.adminContribution, includeCommissionFund: period.includeCommissionFund, fundingNote: period.fundingNote }} />
     </section>}
     <section className="overflow-hidden rounded-xl border border-[#dfe9f5] bg-white">
       <h2 className="border-b border-[#e8eef6] px-4 py-3 text-sm font-bold text-[#173861] sm:px-5">{period.status === "open" ? "Phiếu đủ điều kiện" : "Phiếu tham gia"}</h2>

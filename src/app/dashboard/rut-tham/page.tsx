@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/auth/guards";
 import { formatVnd, prizeFundRate } from "@/lib/config";
 import { getFundBalance } from "@/lib/lucky-draw/service";
 import { periodPrizePool } from "@/lib/lucky-draw/funding";
+import { drawWinnerSelectionLabel } from "../../../../shared/draw-policy";
 
 export const metadata = { title: "Rút thăm may mắn — Win-Win Back" };
 export const dynamic = "force-dynamic";
@@ -93,11 +94,13 @@ export default async function LuckyDrawPage() {
         <div className="relative grid gap-4 px-4 pb-5 pt-6 sm:px-8 sm:pt-8 lg:min-h-[440px] lg:grid-cols-[minmax(0,0.87fr)_minmax(0,1.13fr)] lg:items-center lg:gap-0 lg:px-10 lg:pb-9">
           <div className="relative z-10 max-w-[500px]">
             <div className="flex flex-wrap items-center gap-2">
-              <LuckyDrawRulesDialog fundRatePercent={Math.round(prizeFundRate * 100)} />
+              <LuckyDrawRulesDialog fundRatePercent={Math.round(prizeFundRate * 100)} period={nextPeriod ? { name: nextPeriod.name, endAt: nextPeriod.endAt.toISOString(), awardAt: nextPeriod.awardAt?.toISOString() ?? null, winnerSelection: nextPeriod.winnerSelection } : null} />
             </div>
             <h1 id="draw-heading" className="mt-3 text-balance text-[clamp(1.8rem,3.5vw,3rem)] font-black leading-[1.08] tracking-[-0.025em]">Chờ đón kết quả<br /><span className="text-[#168b2b]">rút thăm may mắn!</span></h1>
             <p className="mt-3 max-w-[52ch] text-sm leading-6 text-[#194564]">Theo dõi kỳ quay tiếp theo và những cơ hội nhận thưởng từ đơn hàng hợp lệ của bạn.</p>
             <div className="mt-6"><LuckyDrawCountdown endAt={nextPeriod?.endAt.toISOString() ?? null} /></div>
+            {nextPeriod && <p className="mt-3 text-sm font-bold text-[#194564]">{drawWinnerSelectionLabel(nextPeriod.winnerSelection)}</p>}
+            {nextPeriod?.awardAt && <p className="mt-3 text-sm leading-6 text-[#194564]">Trao thưởng: {nextPeriod.awardAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })} (UTC+7)</p>}
           </div>
           <div className="relative mt-1 aspect-[1.6/1] w-full overflow-hidden rounded-xl sm:aspect-[2/1] lg:hidden" aria-hidden="true">
             <Image src="/images/lucky-draw-hero-v2.webp" alt="" fill priority sizes="(max-width: 640px) 100vw, 630px" className="pointer-events-none object-cover object-right" />

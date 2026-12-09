@@ -147,6 +147,8 @@ export type MobileDraw = {
     name: string;
     startAt: string;
     endAt: string;
+    awardAt?: string | null;
+    winnerSelection?: "all_ties" | "single_ticket";
   } | null;
   tickets: Page<{
     id: string;

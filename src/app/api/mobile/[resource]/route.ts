@@ -603,6 +603,8 @@ export async function GET(request: Request, context: Context) {
               name: luckyDrawPeriods.name,
               startAt: luckyDrawPeriods.startAt,
               endAt: luckyDrawPeriods.endAt,
+              awardAt: luckyDrawPeriods.awardAt,
+              winnerSelection: luckyDrawPeriods.winnerSelection,
               adminContribution: luckyDrawPeriods.adminContribution,
               includeCommissionFund: luckyDrawPeriods.includeCommissionFund,
             })
@@ -740,6 +742,8 @@ export async function GET(request: Request, context: Context) {
               name: nextPeriod.name,
               startAt: nextPeriod.startAt,
               endAt: nextPeriod.endAt,
+              awardAt: nextPeriod.awardAt,
+              winnerSelection: nextPeriod.winnerSelection,
             }
           : null,
         tickets: { ...info, items: tickets },

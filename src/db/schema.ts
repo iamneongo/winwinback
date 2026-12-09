@@ -551,6 +551,10 @@ export const luckyDrawPeriods = pgTable("lucky_draw_periods", {
   status: luckyDrawStatus("status").notNull().default("open"),
   startAt: timestamp("start_at", { withTimezone: true }).notNull(),
   endAt: timestamp("end_at", { withTimezone: true }).notNull(),
+  // Nullable only for legacy periods whose award schedule was never published.
+  awardAt: timestamp("award_at", { withTimezone: true }),
+  // Existing periods retain all-ties payouts; creation explicitly opts into v2.
+  winnerSelection: text("winner_selection").$type<"all_ties" | "single_ticket">().notNull().default("all_ties"),
   // Admin-funded budget is reserved for this period until its draw. It is
   // credited to the global fund only when the draw is settled.
   adminContribution: bigint("admin_contribution", { mode: "number" }).notNull().default(0),

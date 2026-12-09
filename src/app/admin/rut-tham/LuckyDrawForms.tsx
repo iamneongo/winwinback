@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DateTimeField } from "@/components/admin/DateTimeField";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { drawWinnerSelectionLabel, type DrawWinnerSelection } from "../../../../shared/draw-policy";
 
 function Submit({ label, pendingLabel, icon: Icon }: { label: string; pendingLabel: string; icon: typeof Dices }) {
   const { pending } = useFormStatus();
@@ -28,6 +30,8 @@ type PeriodFieldsProps = {
     name: string;
     startAt: string;
     endAt: string;
+    awardAt: string | null;
+    winnerSelection: DrawWinnerSelection;
     adminContribution: number;
     includeCommissionFund: boolean;
     fundingNote: string | null;
@@ -37,13 +41,19 @@ type PeriodFieldsProps = {
 function PeriodFields({ period }: PeriodFieldsProps) {
   return (
     <>
-      <div className="grid gap-3 md:grid-cols-3">
+      <p className="text-sm font-semibold text-[#213e67]">{drawWinnerSelectionLabel(period?.winnerSelection ?? "single_ticket")}</p>
+      {(!period || period.winnerSelection === "single_ticket") && <p className="text-xs leading-5 text-[#58749a]">Trùng số nhận 100% quỹ; nếu không trùng, gần nhất nhận 20%. Nhiều vé cùng thắng: chọn ngẫu nhiên đều 1 vé trong nhóm. Quy tắc được giữ cố định cho kỳ này.</p>}
+      <FieldGroup className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <label className="grid gap-1.5 text-xs font-bold text-[#213e67]">Tên kỳ
           <Input name="name" required maxLength={120} defaultValue={period?.name} placeholder="VD: Kỳ giải thưởng 2 triệu" className="h-11 border-[#d9e5f4] text-sm text-[#35537c]" />
         </label>
         <div className="grid gap-1.5 text-xs font-bold text-[#213e67]"><span>Ngày mở (giờ Việt Nam)</span><DateTimeField name="startAt" label="Ngày mở" initialValue={period?.startAt} /></div>
         <div className="grid gap-1.5 text-xs font-bold text-[#213e67]"><span>Ngày đóng (giờ Việt Nam)</span><DateTimeField name="endAt" label="Ngày đóng" initialValue={period?.endAt} /></div>
-      </div>
+        <Field className="gap-1.5">
+          <FieldLabel className="text-xs">Ngày trao thưởng (giờ Việt Nam)</FieldLabel>
+          <DateTimeField name="awardAt" label="Ngày trao thưởng" initialValue={period?.awardAt ?? undefined} />
+        </Field>
+      </FieldGroup>
       <div className="grid gap-3 md:grid-cols-[minmax(180px,1fr)_minmax(250px,1.3fr)] md:items-end">
         <label className="grid gap-1.5 text-xs font-bold text-[#213e67]">Admin tài trợ (đ)
           <Input name="adminContribution" type="number" min={0} max={100000000} step={1000} required defaultValue={period?.adminContribution ?? 0} className="h-11 border-[#d9e5f4] text-sm text-[#35537c]" />
@@ -57,6 +67,7 @@ function PeriodFields({ period }: PeriodFieldsProps) {
         <Input name="fundingNote" maxLength={500} defaultValue={period?.fundingNote ?? ""} placeholder="Nguồn ngân sách, mã phê duyệt..." className="h-11 border-[#d9e5f4] text-sm text-[#35537c]" />
       </label>
       <p className="text-xs leading-5 text-[#58749a]">Khoản tài trợ được ghi nhận cho kỳ này; hệ thống không tự chuyển tiền từ tài khoản ngân hàng. Sau khi quay, tiền trúng được ghi Có vào ví và phần chưa trao cộng dồn.</p>
+      <p className="text-xs leading-5 text-[#58749a]">Ngày trao thưởng được công khai cho khách hàng và phải từ giờ đóng kỳ trở đi. Admin thực hiện quay và ghi Có ví vào lịch này; hệ thống chưa tự quay theo lịch. Khi kỳ đã bắt đầu, lịch đã công bố được giữ nguyên.</p>
     </>
   );
 }

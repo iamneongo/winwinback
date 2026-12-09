@@ -1,11 +1,10 @@
-import { MotionModal as Modal } from "../MotionModal";
+import { BottomDrawer } from "../BottomDrawer";
 import { useEffect, useState } from "react";
 import {
   Image,
   AppState,
   ImageBackground,
   Pressable,
-  ScrollView,
   Text,
   View,
 } from "react-native";
@@ -19,14 +18,14 @@ import {
   PiggyBank,
   Ticket,
   Trophy,
-  X,
 } from "lucide-react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import type { MobileDraw } from "../../../shared/mobile";
 import type { CustomerNavigation } from "../navigation";
 import { useResource } from "../api";
 import { images, money } from "../config";
-import { Button, Card, Label, Screen, StatIcon, Title } from "../ui";
+import { Button, Card, Label, Screen, StatIcon } from "../ui";
+import { drawRuleSections, drawRulesVersion } from "../../../shared/draw-rules";
+import { drawWinnerSelectionLabel } from "../../../shared/draw-policy";
 
 function Countdown({ endAt }: { endAt: string | null }) {
   const [now, setNow] = useState(() => Date.now());
@@ -123,7 +122,7 @@ export function DrawScreen() {
               >
                 <CircleHelp size={14} color="#168b2b" />
                 <Label className="font-bold text-xs text-[#174369]">
-                  Cách chơi & quy tắc
+                  Thể lệ kỳ thưởng
                 </Label>
               </Pressable>
               <Text
@@ -139,6 +138,12 @@ export function DrawScreen() {
               </Label>
               <View className="mt-6">
                 <Countdown endAt={draw.nextPeriod?.endAt ?? null} />
+                {draw.nextPeriod && <Label className="mt-3 text-sm font-bold text-[#194564]">
+                  {drawWinnerSelectionLabel(draw.nextPeriod.winnerSelection ?? "all_ties")}
+                </Label>}
+                {draw.nextPeriod?.awardAt && <Label className="mt-3 text-sm leading-6 text-[#194564]">
+                  Trao thưởng: {new Date(draw.nextPeriod.awardAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })} (UTC+7)
+                </Label>}
               </View>
               <View
                 className="mt-5 overflow-hidden rounded-xl"
@@ -369,81 +374,15 @@ export function DrawScreen() {
           </Label>
         </View>
       )}
-      <Modal
-        visible={rules}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setRules(false)}
-      >
-        <SafeAreaView className="flex-1 justify-center bg-black/45 p-4">
-          <ScrollView
-            contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
-          >
-            <Card className="gap-4 p-5">
-              <View className="flex-row items-center justify-between gap-2">
-                <View className="min-w-0 flex-1">
-                  <Title>Cách chơi & quy tắc</Title>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Đóng quy tắc"
-                  className="size-12 items-center justify-center rounded-full active:bg-surface"
-                  onPress={() => setRules(false)}
-                >
-                  <X size={22} color="#0d315d" />
-                </Pressable>
-              </View>
-              <Label className="text-sm text-muted">
-                Nhận phiếu từ đơn hàng hợp lệ, theo dõi kỳ quay và xem tiền
-                thưởng về ví.
-              </Label>
-              {[
-                [
-                  "Nhận phiếu",
-                  "Mỗi đơn hàng hợp lệ hoàn tất qua Win-Win Back nhận một phiếu. Số phiếu lấy từ 4 chữ số cuối mã đơn.",
-                ],
-                [
-                  "Chờ kỳ quay",
-                  "Phiếu chưa quay được tính vào kỳ mở tiếp theo nếu được cấp trước giờ đóng kỳ.",
-                ],
-                [
-                  "Xem kết quả",
-                  "Sau khi kỳ đóng, admin công bố số trúng 4 chữ số. Kết quả và tiền thưởng được cập nhật trên trang này.",
-                ],
-              ].map(([title, text], index) => (
-                <View key={title} className="flex-row items-start gap-3">
-                  <View className="size-7 items-center justify-center rounded-full bg-[#e5f6dc]">
-                    <Label className="font-bold text-xs text-[#247833]">
-                      {index + 1}
-                    </Label>
-                  </View>
-                  <View className="flex-1">
-                    <Label className="font-bold text-sm">{title}</Label>
-                    <Label className="text-sm leading-5 text-[#42617b]">
-                      {text}
-                    </Label>
-                  </View>
-                </View>
-              ))}
-              <Title>Cách tính giải thưởng</Title>
-              <Label className="text-sm leading-6 text-[#42617b]">
-                {draw?.fundRatePercent !== undefined
-                  ? `Quỹ gồm ${draw.fundRatePercent}% hoa hồng và ngân sách admin tài trợ tùy cấu hình kỳ quay.\n`
-                  : ""}
-                Trùng đủ 4 số: các phiếu trùng chia đều toàn bộ quỹ.{"\n"}Không
-                trùng: phiếu có số gần nhất chia đều 20% quỹ; phần còn lại cộng
-                dồn.{"\n"}Không có phiếu hợp lệ: toàn bộ quỹ cộng dồn sang kỳ
-                sau.
-              </Label>
-              <Label className="text-xs text-muted">
-                Tiền thưởng được ghi vào ví khi công bố kết quả. Đơn bị hủy hoặc
-                hoàn trả trước lúc quay sẽ mất phiếu tương ứng. Quỹ hiển thị
-                trước giờ quay là tạm tính.
-              </Label>
-            </Card>
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
+      <BottomDrawer open={rules} title="Thể lệ kỳ thưởng" onClose={() => setRules(false)}>
+        <Label className="text-xs text-muted">Cập nhật {drawRulesVersion.split("-").reverse().join("/")}</Label>
+        {drawRuleSections({ fundRatePercent: draw?.fundRatePercent, period: draw?.nextPeriod }).map(section => (
+          <View key={section.id} className="gap-1.5">
+            <Label className="font-bold text-sm">{section.heading}</Label>
+            <Label className="text-sm leading-6 text-[#42617b]">{section.body}</Label>
+          </View>
+        ))}
+      </BottomDrawer>
     </Screen>
   );
 }

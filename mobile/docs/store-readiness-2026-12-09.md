@@ -35,9 +35,9 @@ Status: **not yet approved for public release**. Successful compilation and cred
 | Account deletion | Native OTP/deletion acceptance and real Apple revocation remain. Better Auth deleteUser stays disabled; never hard-delete users and cascade the ledger |
 | Retention | Separate personal profile data from legally required records. Determine which actual records are accounting documents and their retention clock. Five/ten-year statutory minima do not justify retaining all customer data indiscriminately |
 | TestFlight | Apple Beta Review approval and tester invitation. Build 2 is Waiting for Review. Developer-role upload key remains unchanged; owner UI was used for metadata/submission |
-| Google Play | Draft has package availability verified; app creation declarations remain unaccepted. Complete account deletion/policy checks before certifying compliance |
+| Google Play | App `4972329914754690962` created after declarations were approved. Alpha targets all 178 countries/regions including Rest of World; `testerbie@googlegroups.com` saved. Data safety is draft and store listing still incomplete; no release submitted |
 | Store listing | Verified screenshots from signed native build, support/privacy/deletion URLs, age/content rating, Data safety/App Privacy, countries and review access |
-| Prize feature | Review official promotional draw rules, eligibility, local requirements and platform non-sponsorship disclosure before submission |
+| Prize feature | New periods use one winning ticket and a published admin-selected award schedule. One existing open legacy period remains and keeps all-ties payouts; do not claim every live promotion has fixed winner count. Country-specific eligibility and platform review remain separate |
 | Financial acceptance | Sandbox end-to-end order, cashback, withdrawal/correction and ledger reconciliation; no production money movement in automated smoke checks |
 
 ## Data declaration draft (requires final review)
@@ -52,6 +52,17 @@ Status: **not yet approved for public release**. Successful compilation and cred
 | Support messages | Customer support |
 
 No advertising/tracking declaration has been submitted. Recheck actual native SDK privacy manifests and all processors before completing store forms. Do not invent a no-collection claim.
+
+## Closed testing and draw rules update
+
+- Google privacy URL, customer reviewer access, no-ads, government/health/financial declarations, Shopping category, public support email and trader terms URL are saved. IARC is completed with cash-reward and purchase-related answers disclosed; ESRB is Adults Only, target age 18+. This is a content rating, not legal approval of the promotion.
+- Data safety draft records account creation, HTTPS and the public deletion URL plus collected data categories. Google displayed an unreachable-URL warning despite an independent HTTP 200 response; recheck before review. Usage/handling details and final submission remain pending.
+- User approved separate zero-balance credentials for 12tester; not yet provisioned. Do not send Play Console credentials. The default 12tester order is 299,000 VND and has not been submitted or paid; spending approval is still needed.
+- Official rules are shared between native drawer, web dialog and `/the-le-ky-thuong`. The program is not restricted to Vietnam; actual retailers/banks, VND and applicable local requirements remain disclosed. Apple and Google are not sponsors.
+- `winner_selection` is stored per period: existing rows default to `all_ties`; only new creation explicitly uses `single_ticket`. Exact matches take priority; otherwise absolute nearest distance; equal candidates use a uniform server `crypto.randomInt` tie-breaker. Exact payout remains 100%, nearest payout 20%; no tickets means full rollover. Existing periods/results are not rewritten.
+- `award_at` is mandatory on new creation, at or after closing, with UTC+7 entry/display. New periods must open in the future. Published schedules lock once the period begins. Drawing before its award time is blocked. Settlement is still triggered by an admin, not an automatic scheduler; no live draw was executed during implementation.
+- Additive migration applied to development and production; production reported 6 periods, 1 open legacy period and 1 unscheduled open period. The maintenance job was disabled for scheduled execution and removed after success. The existing “Long An” period closes at 20:00 UTC+7 on 10 December 2026; its schedule and legacy payouts were left untouched.
+- Sixteen draw selection/funding/schedule/rules tests, targeted backend lint, root/mobile typechecks and mobile lint passed. Node 24 production build and Android/iOS Hermes exports passed. These are not device acceptance or Google approval. Store binaries code 4/iOS build 2 predate this rules change and need replacement builds.
 
 ## References
 

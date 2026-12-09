@@ -1,4 +1,5 @@
 import "server-only";
+import { randomInt } from "node:crypto";
 import { and, eq, inArray, isNull, lt, lte, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -9,7 +10,7 @@ import {
 import { prizeFundRate } from "@/lib/config";
 import { recordWalletTx } from "@/lib/wallet";
 import { balanceAfterDraw, periodPrizePool } from "./funding";
-import { selectWinningTickets } from "./winners";
+import { selectPeriodWinningTickets } from "./winners";
 
 const FUND_ID = "global";
 /** Share of the fund the nearest ticket wins when no number matches exactly. */
@@ -151,8 +152,14 @@ export async function runDraw(periodId: string): Promise<DrawResult> {
     const period = periodRows[0];
     if (!period) throw new Error("Không tìm thấy kỳ quay");
     if (period.status === "drawn") throw new Error("Kỳ này đã được quay");
+    if (period.winnerSelection === "single_ticket" && !period.awardAt) {
+      throw new Error("Kỳ mới phải có lịch trao thưởng trước khi quay.");
+    }
     if (Date.now() < period.endAt.getTime()) {
       throw new Error("Chỉ có thể quay sau giờ đóng kỳ. Bạn có thể chỉnh giờ đóng trong trang chi tiết kỳ.");
+    }
+    if (period.awardAt && Date.now() < period.awardAt.getTime()) {
+      throw new Error("Chưa đến ngày giờ trao thưởng đã công bố cho kỳ này.");
     }
     const [earlierOpen] = await tx.select({ id: luckyDrawPeriods.id })
       .from(luckyDrawPeriods)
@@ -187,11 +194,11 @@ export async function runDraw(periodId: string): Promise<DrawResult> {
         ),
       );
 
-    const winningNumber = String(Math.floor(Math.random() * 10000)).padStart(
+    const winningNumber = String(randomInt(10000)).padStart(
       4,
       "0",
     );
-    const { exactMatch, winnerTickets } = selectWinningTickets(tickets, winningNumber);
+    const { exactMatch, winnerTickets } = selectPeriodWinningTickets(tickets, winningNumber, period.winnerSelection, randomInt);
 
     const payoutPool =
       winnerTickets.length === 0

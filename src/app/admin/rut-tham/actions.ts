@@ -10,6 +10,8 @@ import { requireAdmin } from "@/lib/auth/guards";
 import { runDraw } from "@/lib/lucky-draw/service";
 import { formatVnd } from "@/lib/config";
 import { processDrawResultEmails } from "@/lib/lucky-draw/result-email-queue";
+import { drawScheduleLocked, parseDrawSchedule } from "@/lib/lucky-draw/schedule";
+import { newDrawWinnerSelection } from "../../../../shared/draw-policy";
 
 export type ActionState = { error?: string; success?: string } | undefined;
 
@@ -17,6 +19,7 @@ const periodSchema = z.object({
   name: z.string().trim().min(1, "Nhập tên kỳ").max(120),
   startAt: z.string().min(1, "Chọn ngày mở"),
   endAt: z.string().min(1, "Chọn ngày đóng"),
+  awardAt: z.string().min(1, "Chọn ngày trao thưởng"),
   adminContribution: z.coerce.number().int().min(0).max(100_000_000),
   fundingNote: z.string().trim().max(500),
   includeCommissionFund: z.boolean(),
@@ -27,19 +30,18 @@ function parsePeriod(formData: FormData) {
     name: formData.get("name"),
     startAt: formData.get("startAt"),
     endAt: formData.get("endAt"),
+    awardAt: formData.get("awardAt"),
     adminContribution: formData.get("adminContribution"),
     fundingNote: formData.get("fundingNote") ?? "",
     includeCommissionFund: formData.get("includeCommissionFund") === "on",
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ" } as const;
-  const start = new Date(parsed.data.startAt);
-  const end = new Date(parsed.data.endAt);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return { error: "Ngày không hợp lệ" } as const;
-  if (end <= start) return { error: "Ngày đóng phải sau ngày mở" } as const;
+  const schedule = parseDrawSchedule(parsed.data.startAt, parsed.data.endAt, parsed.data.awardAt);
+  if ("error" in schedule) return { error: schedule.error } as const;
   if (!parsed.data.includeCommissionFund && parsed.data.adminContribution === 0) {
     return { error: "Cần nhập tiền admin tài trợ hoặc chọn cộng quỹ tích lũy" } as const;
   }
-  return { data: { ...parsed.data, start, end } } as const;
+  return { data: { ...parsed.data, ...schedule } } as const;
 }
 
 async function checkOverlap(
@@ -71,6 +73,7 @@ export async function createPeriodAction(
   const parsed = parsePeriod(formData);
   if ("error" in parsed) return { error: parsed.error };
   const { data } = parsed;
+  if (data.start <= new Date()) return { error: "Kỳ mới phải có ngày mở ở tương lai để công bố thể lệ và lịch trước khi bắt đầu." };
   if (data.end <= new Date()) return { error: "Ngày đóng kỳ mới phải ở tương lai" };
   const created = await db.transaction(async (tx) => {
     if (await checkOverlap(tx, data.start, data.end)) return false;
@@ -78,6 +81,8 @@ export async function createPeriodAction(
       name: data.name,
       startAt: data.start,
       endAt: data.end,
+      awardAt: data.award,
+      winnerSelection: newDrawWinnerSelection,
       adminContribution: data.adminContribution,
       includeCommissionFund: data.includeCommissionFund,
       fundingNote: data.fundingNote || null,
@@ -110,6 +115,14 @@ export async function updatePeriodAction(_prev: ActionState, formData: FormData)
       .where(eq(luckyDrawPeriods.id, idResult.data.periodId)).for("update").limit(1);
     if (!period) return "missing" as const;
     if (period.status !== "open") return "drawn" as const;
+    if (period.winnerSelection === "single_ticket" && period.startAt > new Date() && data.start <= new Date()) {
+      return "pastStart" as const;
+    }
+    if (drawScheduleLocked(period) && (
+      data.start.getTime() !== period.startAt.getTime() ||
+      data.end.getTime() !== period.endAt.getTime() ||
+      data.award.getTime() !== period.awardAt!.getTime()
+    )) return "scheduleLocked" as const;
     if (period.startAt <= new Date() && (
       data.adminContribution < period.adminContribution ||
       (period.includeCommissionFund && !data.includeCommissionFund)
@@ -119,6 +132,7 @@ export async function updatePeriodAction(_prev: ActionState, formData: FormData)
       name: data.name,
       startAt: data.start,
       endAt: data.end,
+      awardAt: data.award,
       adminContribution: data.adminContribution,
       includeCommissionFund: data.includeCommissionFund,
       fundingNote: data.fundingNote || null,
@@ -129,6 +143,8 @@ export async function updatePeriodAction(_prev: ActionState, formData: FormData)
   });
   if (result === "missing") return { error: "Không tìm thấy kỳ quay" };
   if (result === "drawn") return { error: "Kỳ đã quay không thể chỉnh sửa" };
+  if (result === "pastStart") return { error: "Ngày mở kỳ mới phải ở tương lai để công bố lịch trước khi bắt đầu." };
+  if (result === "scheduleLocked") return { error: "Kỳ đã bắt đầu: giữ nguyên lịch mở, đóng và trao thưởng đã công bố." };
   if (result === "reducePrize") return { error: "Kỳ đã mở không thể giảm giải thưởng đã công bố. Bạn vẫn có thể tăng tiền tài trợ." };
   if (result === "overlap") return { error: "Khoảng thời gian trùng với một kỳ đang mở khác." };
   revalidatePath("/admin/rut-tham");
