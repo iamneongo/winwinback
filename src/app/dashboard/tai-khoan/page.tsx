@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
 
 
 const supportLinks: { href: string; icon: LucideIcon; tone: string; title: string; desc: string }[] = [
+  { href: "/xoa-tai-khoan", icon: Lock, tone: "bg-muted text-muted-foreground", title: "Xóa tài khoản", desc: "Yêu cầu xóa hồ sơ và thông tin đăng nhập" },
   { href: "/dashboard/chinh-sach-hoat-dong", icon: FileText, tone: "bg-[#e8f1ff] text-[#287be5]", title: "Chính sách hoạt động", desc: "Tỷ lệ hoa hồng, mốc T+, rút tiền, referral" },
   { href: "/dashboard/dieu-khoan", icon: ScrollText, tone: "bg-[#fff2df] text-[#ed9a0b]", title: "Điều khoản sử dụng", desc: "Quy định khi sử dụng dịch vụ" },
   { href: "/dashboard/chinh-sach-bao-mat", icon: Lock, tone: "bg-[#eafbe0] text-[#3f8a2e]", title: "Chính sách bảo mật", desc: "Cách chúng tôi bảo vệ dữ liệu của bạn" },

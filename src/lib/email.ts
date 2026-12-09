@@ -21,15 +21,19 @@ export async function sendEmail(opts: {
     return false;
   }
   try {
-    await resend.emails.send({
+    const result = await resend.emails.send({
       from: FROM,
       to: opts.to,
       subject: opts.subject,
       html: opts.html,
     });
+    if (result.error) {
+      console.error("[email:error] Delivery rejected; details redacted");
+      return false;
+    }
     return true;
-  } catch (e) {
-    console.error("[email:error]", e);
+  } catch {
+    console.error("[email:error] Delivery failed; details redacted");
     return false;
   }
 }

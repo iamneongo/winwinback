@@ -12,6 +12,20 @@
 
 ## Deployment and current status
 
+### iOS setup — 2026-12-09
+
+Apple Developer membership is active: team `CGX8JUD58P` (Individual). App Store Connect Admin invitations do not grant Developer Program signing access on an Individual team. The owner session was used for setup.
+
+The user approved creating the APNs key and storing it in Expo. Apple key `3N7239D65C` (`WinWinBack Expo APNs`) has only APNs service access, Team Scoped / Sandbox & Production. EAS credentials confirmed that this key is assigned to `@neongo/winwin-back`, bundle `vn.winwinback.app`. This verifies credential storage, not iPhone delivery.
+
+The main App ID and `vn.winwinback.app.ShareExtension` are registered; both use `group.vn.winwinback.app`. Main capabilities include Push Notifications and Sign in with Apple. Production builds explicitly use store distribution, disable the development client, generate Android AAB and target physical iOS devices. The app requests iOS alert/sound/badge permission only after opt-in.
+
+Apple Distribution certificate `KHF9RA93XN` was created with separate user approval, expires 2027-12-09. Its public certificate matches the locally generated private key. Apple Sign In key `PVKCY883U9` is restricted to the main App ID; its configuration is saved in the backend environment. Native Apple login and short-lived ES256 client-secret code have been added; backend deployment and native acceptance are still required.
+
+Private keys, certificate bundles and passwords are outside the checkout under the Windows user's `.winwinback/credentials` directory with restricted directory ACLs. Never commit or attach these files.
+
+Both App Store provisioning profiles are installed on EAS and iOS 1.0.1/build 2 is signed successfully. Still required: finish external TestFlight approval, install on iPhone, verify an iOS Expo token and real-device foreground/background/cold-start push, denied/system-revoked permission, opt-out, logout/account-switch and notification taps. No iOS delivery has been claimed.
+
 EAS project: `@neongo/winwin-back`, ID `1153d77f-810d-480c-b70c-d1bcb18a939a`.
 
 Use Google/Firebase account **iamneongo@gmail.com** consistently. Its existing push project is `hello-tho-worker-push`; Win-Win Back now has a separate project under that same account, without modifying Hello Tho. Creation was verified on 2026-12-08: [Win-Win Back Firebase](https://console.firebase.google.com/u/2/project/win-win-back-906e0/overview), project ID `win-win-back-906e0`, Spark/no-cost plan. Android app `vn.winwinback.app` is registered and its matching `google-services.json` is installed locally (ignored by git).

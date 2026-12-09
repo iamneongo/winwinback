@@ -147,7 +147,9 @@ export function PushProvider({
           await SecureStore.setItemAsync(promptName, "shown");
           let permission = await notifications.getPermissionsAsync();
           if (!permissionGranted(permission) && permission.canAskAgain)
-            permission = await notifications.requestPermissionsAsync();
+            permission = await notifications.requestPermissionsAsync({
+              ios: { allowAlert: true, allowBadge: true, allowSound: true },
+            });
           const channelBlocked =
             Platform.OS === "android" &&
             (await notifications.getNotificationChannelAsync("updates"))

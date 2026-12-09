@@ -92,6 +92,13 @@ const mission = (value: unknown) =>
 export function validResourceResponse(path: string, value: unknown): boolean {
   if (!record(value)) return false;
   switch (path.split("?")[0]) {
+    case "account-deletion": {
+      const pending = value.pending;
+      return typeof value.available === "boolean" && optionalText(value.requestedAt) &&
+        typeof value.balance === "string" && /^-?\d+$/.test(value.balance) && record(pending) &&
+        ["orders", "withdrawals", "missions", "draws", "referrals"].every(key =>
+          Number.isSafeInteger(pending[key]) && Number(pending[key]) >= 0);
+    }
     case "overview":
       return (
         user(value.user) &&

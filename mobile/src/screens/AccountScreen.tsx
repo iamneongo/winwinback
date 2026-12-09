@@ -4,6 +4,7 @@ import { UserAvatar } from "../UserAvatar";
 import { BottomDrawer } from "../BottomDrawer";
 import { AppToggle } from "../AppToggle";
 import { PushPreferences } from "../PushNotifications";
+import { AccountDeletion } from "../AccountDeletion";
 import { useRef, useState } from "react";
 import { Keyboard, Pressable, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -437,6 +438,7 @@ export function AccountScreen() {
             refresh={data.refresh}
           />
           <Security />
+          <AccountDeletion />
           <PushPreferences />
           <Preferences user={data.data.user} />
           <View className="gap-2 border-b border-line py-4">

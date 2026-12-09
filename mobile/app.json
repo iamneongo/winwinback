@@ -9,6 +9,9 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
+      "appleTeamId": "CGX8JUD58P",
+      "usesAppleSignIn": true,
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false },
       "bundleIdentifier": "vn.winwinback.app"
     },
     "android": {
@@ -26,6 +29,7 @@
       "bundler": "metro"
     },
     "plugins": [
+      "expo-apple-authentication",
       "expo-secure-store",
       "expo-font",
       "expo-web-browser",
@@ -55,7 +59,27 @@
           "microphonePermission": false
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-sharing",
+        {
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": ["text/plain", "text/uri-list"]
+          },
+          "ios": {
+            "enabled": true,
+            "extensionBundleIdentifier": "vn.winwinback.app.ShareExtension",
+            "appGroupId": "group.vn.winwinback.app",
+            "activationRule": {
+              "supportsText": true,
+              "supportsWebUrlWithMaxCount": 1,
+              "supportsWebPageWithMaxCount": 1
+            }
+          }
+        }
+      ],
+      "./plugins/with-share-brand.cjs"
     ],
     "extra": {
       "eas": {

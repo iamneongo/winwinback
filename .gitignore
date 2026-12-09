@@ -56,6 +56,12 @@ storage/
 
 # Expo local state and generated native projects
 mobile/.expo/
+mobile/.claude/
+mobile/credentials.json
+*.p8
+*.p12
+*.mobileprovision
+*.jks
 mobile/android/
 mobile/ios/
 mobile/.env.*

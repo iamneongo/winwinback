@@ -17,6 +17,7 @@ import { Eye, EyeOff, HelpCircle } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Linking from "expo-linking";
 import Constants, { ExecutionEnvironment } from "expo-constants";
+import { requireOptionalNativeModule } from "expo";
 import { authClient } from "../auth";
 import { apiUrl, images } from "../config";
 import { Brand, Button, Field, Label, Notice } from "../ui";
@@ -43,12 +44,25 @@ export function AuthScreen() {
   const confirmInput = useRef<ComponentRef<typeof TextInput>>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [attempted, setAttempted] = useState(false);
-  const [busyAction, setBusyAction] = useState<"email" | "google">("email");
+  const [busyAction, setBusyAction] = useState<"email" | "google" | "apple">("email");
   const [message, setMessage] = useState<{ error?: string; success?: string }>(
     {},
   );
   const [unverified, setUnverified] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [appleEnabled, setAppleEnabled] = useState(false);
+  const [apple, setApple] = useState<typeof import("expo-apple-authentication") | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (Platform.OS === "ios" &&
+      Constants.executionEnvironment !== ExecutionEnvironment.StoreClient &&
+      requireOptionalNativeModule("ExpoAppleAuthentication")) {
+      void import("expo-apple-authentication").then(async (module) => {
+        if (await module.isAvailableAsync() && active) setApple(module);
+      }).catch(() => {});
+    }
+    return () => { active = false; };
+  }, []);
   const [googleConfigError, setGoogleConfigError] = useState(false);
   const [googleConfigAttempt, setGoogleConfigAttempt] = useState(0);
   useEffect(() => {
@@ -62,12 +76,13 @@ export function AuthScreen() {
     })
       .then((response) =>
         response.ok
-          ? (response.json() as Promise<{ googleEnabled?: boolean }>)
+          ? (response.json() as Promise<{ googleEnabled?: boolean; appleEnabled?: boolean }>)
           : Promise.reject(new Error("CONFIG_UNAVAILABLE")),
       )
       .then((config) => {
         if (!active) return;
         setGoogleEnabled(config?.googleEnabled === true);
+        setAppleEnabled(config?.appleEnabled === true);
         setGoogleConfigError(false);
       })
       .catch(() => {
@@ -142,6 +157,39 @@ export function AuthScreen() {
         setMessage({
           error: "Đăng nhập Google chưa hoàn tất. Vui lòng thử lại.",
         });
+      }
+    });
+  }
+  async function signInWithApple() {
+    if (!apple || locked.current) return;
+    setBusyAction("apple");
+    await run(async () => {
+      try {
+        const crypto = await import("expo-crypto");
+        const nonce = crypto.randomUUID() + crypto.randomUUID();
+        const hashedNonce = await crypto.digestStringAsync(crypto.CryptoDigestAlgorithm.SHA256, nonce);
+        const credential = await apple.signInAsync({
+          nonce: hashedNonce,
+          requestedScopes: [apple.AppleAuthenticationScope.FULL_NAME, apple.AppleAuthenticationScope.EMAIL],
+        });
+        if (!credential.identityToken || !credential.authorizationCode) throw new Error("MissingAppleIdentity");
+        const result = await authClient.signIn.social({
+          provider: "apple",
+          additionalData: { nativeAuthorizationCode: credential.authorizationCode },
+          idToken: {
+            token: credential.identityToken,
+            nonce,
+            ...(credential.fullName ? { user: { name: {
+              firstName: credential.fullName.givenName ?? "",
+              lastName: credential.fullName.familyName ?? "",
+            } } } : {}),
+          },
+        });
+        if (result.error || !(await authClient.getSession()).data?.user)
+          setMessage({ error: "Chưa thể đăng nhập Apple. Vui lòng thử lại." });
+      } catch (error) {
+        if (error && typeof error === "object" && "code" in error && error.code === "ERR_REQUEST_CANCELED") return;
+        setMessage({ error: "Chưa thể đăng nhập Apple. Kiểm tra kết nối và thử lại." });
       }
     });
   }
@@ -419,7 +467,7 @@ export function AuthScreen() {
                 disabled={busy}
                 onPress={() => void submit()}
               />
-              {googleEnabled &&
+              {(googleEnabled || (appleEnabled && apple)) &&
                 (active === "login" || active === "register") && (
                   <View className="gap-4">
                     <View className="flex-row items-center gap-3 py-1">
@@ -429,14 +477,25 @@ export function AuthScreen() {
                       </Text>
                       <View className="h-px flex-1 bg-line" />
                     </View>
-                    <Button
+                    {googleEnabled && <Button
                       title="Đăng nhập với Google"
                       icon={<GoogleIcon />}
                       secondary
                       pending={busy && busyAction === "google"}
                       disabled={busy}
                       onPress={() => void signInWithGoogle()}
-                    />
+                    />}
+                    {appleEnabled && apple && (
+                      <View pointerEvents={busy ? "none" : "auto"} accessibilityState={{ disabled: busy, busy: busy && busyAction === "apple" }} style={{ opacity: busy ? 0.6 : 1 }}>
+                        <apple.AppleAuthenticationButton
+                          buttonType={apple.AppleAuthenticationButtonType.CONTINUE}
+                          buttonStyle={apple.AppleAuthenticationButtonStyle.BLACK}
+                          cornerRadius={16}
+                          style={{ width: "100%", height: 52 }}
+                          onPress={() => void signInWithApple()}
+                        />
+                      </View>
+                    )}
                   </View>
                 )}
               {googleConfigError &&

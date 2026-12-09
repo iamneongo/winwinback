@@ -89,6 +89,22 @@ Giao diện lấy màu, font Arimo, logo, ảnh và SVG từ web. `inlineRem: 16
 
 ## Kiểm tra
 
+### Nhận chia sẻ từ Shopee / TikTok
+
+Sau khi cài **bản build native mới**, chọn Chia sẻ → Win-Win Back trong Shopee/TikTok. App nhận text hoặc URL, tách link nền tảng được hỗ trợ rồi gọi API `create-link` hiện có trên Tổng quan. Không đọc clipboard để nhận share. Nếu chưa đăng nhập, nội dung được giữ chờ và xử lý sau đăng nhập; mỗi lượt share chỉ được nhận một lần. Link chờ lưu trong SecureStore để giữ qua việc Android đóng process khi OAuth; bản lưu quá 24 giờ không được khôi phục. App hoàn tất xóa trạng thái chờ trước khi gửi request, không tự gửi lại khi mạng lỗi để tránh xử lý trùng. Lỗi/link không đủ điều kiện dùng popup kết quả hiện có.
+
+`expo-sharing` ~58.0.24 đăng ký Android `ACTION_SEND` cho `text/plain` và `text/uri-list`; iOS có extension `vn.winwinback.app.ShareExtension`, App Group `group.vn.winwinback.app` và tên hiển thị Win-Win Back. Không đăng ký nhận ảnh/video/tệp. Các bản cài cũ thiếu native module vẫn mở app được, nhưng chưa xuất hiện trong bảng chia sẻ. Expo Go và chỉ quét lại QR không bổ sung được phần native này.
+
+iOS incoming share hiện được Expo đánh dấu **experimental**: extension chuyển về app chính thay vì xử lý toàn bộ trong extension. Cần kiểm thử trên iPhone sau khi Apple Developer/App Group/signing sẵn sàng; không coi config hoặc Hermes export là chứng nhận iOS hoạt động. Xem [tài liệu Expo Sharing](https://docs.expo.dev/versions/v58.0.0/sdk/sharing/).
+
+Kiểm thử thiết bị: app đã tắt / đang background / đang mở; đã đăng nhập / chưa đăng nhập; link ngắn Shopee/TikTok có mô tả; share hai lần cùng sản phẩm; share khi request trước chưa xong; link sai và mất mạng. Android có thể kiểm tra intent cục bộ bằng:
+
+```powershell
+adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://s.shopee.vn/REPLACE_WITH_REAL_PRODUCT' -n vn.winwinback.app/.MainActivity
+```
+
+Lệnh trên chỉ kiểm tra nhận intent nếu chưa thay bằng link sản phẩm thật; không tự chứng minh quy trình affiliate thành công. iOS cần kiểm tra thêm tên/icon của extension trong More, app đã tắt và quay lại sau đăng nhập. Không tự tạo App Group hoặc đổi credentials bên ngoài dự án.
+
 ```powershell
 # Repository
 npm run test:mobile

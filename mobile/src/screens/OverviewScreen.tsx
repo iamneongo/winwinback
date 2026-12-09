@@ -1,9 +1,9 @@
 import { PasteLinkHero } from "../PasteLinkHero";
 import { LinkResultDialog } from "../LinkResultDialog";
-import { useRef, useState, type ComponentRef } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { ScrollView, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
-import { useNavigation } from "@react-navigation/native";
+import { useIsFocused, useNavigation } from "@react-navigation/native";
 import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import type {
   MobileAction,
@@ -27,6 +27,7 @@ import { OrderList } from "../OrderList";
 import { LinksTable } from "../LinksTable";
 import { useResourceStore } from "../ResourceProvider";
 import { OverviewDataSkeleton } from "../LoadingSkeleton";
+import { useIncomingProduct } from "../IncomingShareProvider";
 
 export function OverviewScreen({
   route,
@@ -43,6 +44,52 @@ export function OverviewScreen({
     MobileAction["link"]
   > | null>(null);
   const mutation = useMutation();
+  const shareLock = useRef(false);
+  const shareSession = useRef(true);
+  const [shareBusy, setShareBusy] = useState(false);
+  useEffect(() => {
+    shareSession.current = true;
+    return () => { shareSession.current = false; };
+  }, []);
+  const { pending: incoming, take } = useIncomingProduct();
+  const focused = useIsFocused();
+  const { mutate } = mutation;
+  const refresh = data.refresh;
+  const createFromUrl = useCallback(async (value: string) => {
+    setLinkError("");
+    setCreated(null);
+    setUrl(value);
+    const result = await mutate("create-link", { url: value });
+    if (result?.link) {
+      setCreated(result.link);
+      setUrl("");
+      void refresh();
+    }
+  }, [mutate, refresh]);
+  const applyIncoming = useCallback(async () => {
+    if (!focused || !incoming || mutation.pending || shareBusy || shareLock.current) return;
+    shareLock.current = true;
+    setShareBusy(true);
+    try {
+      const product = await take(incoming.id);
+      if (!product || !shareSession.current) return;
+      if (product.url) await createFromUrl(product.url);
+      else {
+        setCreated(null);
+        setLinkError(product.error ?? "Không đọc được link vừa chia sẻ.");
+      }
+    } finally {
+      shareLock.current = false;
+      if (shareSession.current) setShareBusy(false);
+    }
+  }, [focused, incoming, mutation.pending, shareBusy, take, createFromUrl]);
+  useEffect(() => {
+    // Claim only after the focused screen commits. Strict Mode's discarded
+    // setup cannot consume a share or start a request.
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) void applyIncoming(); });
+    return () => { cancelled = true; };
+  }, [applyIncoming]);
   const [dismissedMessage, setDismissedMessage] = useState<MobileAction | null>(
     null,
   );
@@ -55,6 +102,7 @@ export function OverviewScreen({
   const go = (screen: keyof CustomerTabs) =>
     navigation.navigate("Customer", { screen });
   async function create() {
+    if (shareLock.current) return;
     setLinkError("");
     if (!url.trim()) {
       try {
@@ -72,12 +120,7 @@ export function OverviewScreen({
       }
       return;
     }
-    const result = await mutation.mutate("create-link", { url: url.trim() });
-    if (result?.link) {
-      setCreated(result.link);
-      setUrl("");
-      void data.refresh();
-    }
+    await createFromUrl(url.trim());
   }
   const overview = data.data;
   return (
@@ -101,7 +144,7 @@ export function OverviewScreen({
           setLinkError("");
         }}
         onSubmit={() => void create()}
-        pending={mutation.pending}
+        pending={mutation.pending || shareBusy}
       />
       {data.initialLoading && <OverviewDataSkeleton />}
       {overview ? (

@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { validResourceResponse } from "../src/resource-response";
 
+test("account deletion status rejects malformed obligations and balances", () => {
+  const valid = { available: true, requestedAt: null, balance: "0", pending: { orders: 0, withdrawals: 0, missions: 0, draws: 0, referrals: 0 } };
+  assert.equal(validResourceResponse("account-deletion", valid), true);
+  for (const invalid of [{ ...valid, balance: 0 }, { ...valid, pending: null }, { ...valid, pending: { ...valid.pending, orders: -1 } }, { ...valid, pending: { ...valid.pending, draws: 0.5 } }])
+    assert.equal(validResourceResponse("account-deletion", invalid), false);
+});
+
 test("incomplete and null nested data cannot reach screen renderers", () => {
   for (const resource of [
     "overview",

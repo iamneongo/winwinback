@@ -67,6 +67,7 @@ export const users = pgTable("users", {
   name: text("name").notNull(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
   role: userRole("role").notNull().default("user"),
   // Cached wallet balance in VND, kept in sync with wallet_transactions.
   balance: bigint("balance", { mode: "number" }).notNull().default(0),

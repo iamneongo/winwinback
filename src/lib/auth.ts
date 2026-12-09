@@ -7,6 +7,11 @@ import { db } from "@/db";
 import { users, sessions, accounts, verifications } from "@/db/schema";
 import { sendEmail, emailLayout } from "@/lib/email";
 import { isAdminEmail } from "@/lib/auth/sync";
+import { appleAuthConfigured, appleClientSecret } from "@/lib/auth/apple-secret";
+import { createAuthMiddleware, APIError } from "better-auth/api";
+import { sql } from "drizzle-orm";
+import { exchangeNativeAppleCode } from "@/lib/auth/apple-grant";
+import { sealPrivate } from "@/lib/account-deletion/crypto";
 
 /**
  * Better Auth server instance.
@@ -18,18 +23,56 @@ import { isAdminEmail } from "@/lib/auth/sync";
  */
 // Enable Google sign-in only when its credentials are configured, so the app
 // still boots without them (e.g. local dev without Google OAuth set up).
-const socialProviders =
-  process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+const socialProviders = {
+  ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
     ? {
         google: {
           clientId: process.env.GOOGLE_CLIENT_ID,
           clientSecret: process.env.GOOGLE_CLIENT_SECRET,
         },
       }
-    : undefined;
+    : {}),
+  ...(appleAuthConfigured() ? {
+    apple: async () => ({
+      clientId: process.env.APPLE_CLIENT_ID!,
+      // Better Auth caches provider options. Generate on access, not just at
+      // process startup, so a long-running server never reuses an expired JWT.
+      get clientSecret() {
+        return appleClientSecret({
+          clientId: process.env.APPLE_CLIENT_ID!,
+          teamId: process.env.APPLE_TEAM_ID!,
+          keyId: process.env.APPLE_KEY_ID!,
+          privateKey: process.env.APPLE_PRIVATE_KEY!,
+        });
+      },
+      appBundleIdentifier: "vn.winwinback.app",
+      audience: [process.env.APPLE_CLIENT_ID!, "vn.winwinback.app"],
+    }),
+  } : {}),
+};
 
 export const auth = betterAuth({
-  trustedOrigins: ["winwinback://", "winwinback://*", ...(process.env.NODE_ENV === "development" ? ["exp://", "exp://**", "exps://", "exps://**"] : [])],
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/social" || ctx.body?.provider !== "apple" || !ctx.body?.idToken) return;
+      try {
+        const code = ctx.body.additionalData?.nativeAuthorizationCode;
+        const nonce = ctx.body.idToken.nonce;
+        if (typeof code !== "string" || typeof nonce !== "string")
+          throw new Error("APPLE_REAUTH_REQUIRED");
+        const grant = await exchangeNativeAppleCode(code, nonce);
+        await db.execute(sql`INSERT INTO apple_revocation_grants(subject,payload) VALUES(${grant.subject},${sealPrivate({ refreshToken: grant.refreshToken, clientId: grant.clientId }, `apple:${grant.subject}`)}) ON CONFLICT(subject) DO UPDATE SET payload=EXCLUDED.payload,updated_at=now()`);
+        // Do not accept client-supplied access/refresh tokens. Keep the grant
+        // encrypted separately for account deletion and orphan cleanup.
+        return { context: { body: { ...ctx.body, idToken: {
+          token: grant.idToken, nonce, user: ctx.body.idToken.user,
+        } } } };
+      } catch {
+        throw new APIError("BAD_REQUEST", { message: "Chưa thể đăng nhập Apple. Vui lòng cập nhật app và thử lại." });
+      }
+    }),
+  },
+  trustedOrigins: ["winwinback://", "winwinback://*", "https://appleid.apple.com", ...(process.env.NODE_ENV === "development" ? ["exp://", "exp://**", "exps://", "exps://**"] : [])],
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
   // Database errors from the adapter can include bound values such as the
@@ -48,7 +91,7 @@ export const auth = betterAuth({
   account: {
     accountLinking: {
       enabled: true,
-      trustedProviders: ["google"],
+      trustedProviders: ["google", "apple"],
       // A verified Google identity with the same email is sufficient proof of
       // ownership. This also lets users who registered before opening their
       // verification email sign in with Google and link the two accounts.

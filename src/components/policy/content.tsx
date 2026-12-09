@@ -10,7 +10,7 @@ export const privacySections: PublicPolicySection[] = [
   {
     id: "du-lieu-thu-thap",
     heading: "Dữ liệu chúng tôi thu thập",
-    body: "Thông tin tài khoản (tên, email), thông tin rút tiền (ngân hàng, chủ tài khoản) do bạn cung cấp, cùng dữ liệu hoạt động: link đã tạo, lượt bấm, đơn hàng và giao dịch ví.",
+    body: "Thông tin tài khoản (tên, email, ảnh đại diện nếu bạn cho phép nhà cung cấp đăng nhập chia sẻ), thông tin rút tiền (ngân hàng, số tài khoản, chủ tài khoản và thông tin liên hệ), cùng link đã tạo, lượt bấm, đơn hàng và giao dịch ví. Khi bạn gửi bằng chứng nhiệm vụ, chúng tôi xử lý ảnh hoặc đường dẫn bạn chủ động cung cấp. Khi bạn bật thông báo trên điện thoại, chúng tôi lưu mã thiết bị và token thông báo để gửi đúng tài khoản, đúng thiết bị.",
   },
   {
     id: "muc-dich-su-dung",
@@ -20,17 +20,17 @@ export const privacySections: PublicPolicySection[] = [
   {
     id: "chia-se-du-lieu",
     heading: "Chia sẻ dữ liệu",
-    body: "Chúng tôi không bán dữ liệu cá nhân. Dữ liệu chỉ được chia sẻ với các nền tảng đối tác (TikTok Shop, Shopee) ở mức cần thiết để đối soát đơn, hoặc khi pháp luật yêu cầu.",
+    body: "Chúng tôi không bán dữ liệu cá nhân. Dữ liệu cần thiết được xử lý qua TikTok Shop, Shopee để đối soát đơn; Google hoặc Apple khi bạn chọn đăng nhập tương ứng; nhà cung cấp hạ tầng và email để vận hành dịch vụ; Expo, Apple APNs hoặc Firebase FCM khi bạn bật thông báo điện thoại. Dữ liệu cũng có thể được cung cấp khi pháp luật yêu cầu.",
   },
   {
     id: "bao-mat-luu-tru",
     heading: "Bảo mật & lưu trữ",
-    body: "Mật khẩu được mã hoá; dữ liệu lưu trên hạ tầng có kiểm soát truy cập. Chúng tôi lưu dữ liệu trong thời gian cần thiết để cung cấp dịch vụ và tuân thủ nghĩa vụ pháp lý.",
+    body: "Mật khẩu được băm một chiều; dữ liệu lưu trên hạ tầng có kiểm soát truy cập. Khi đóng tài khoản, hồ sơ cá nhân, thông tin đăng nhập, ngân hàng đã lưu và bằng chứng nhiệm vụ được xóa. Chứng từ giao dịch cần lưu phục vụ đối soát, kế toán được tách sang kho mã hóa, giới hạn truy cập và lưu đến hết 10 năm sau năm có chứng từ mới nhất. Thông tin phục vụ email xác nhận xóa được giữ tối đa 7 ngày; sổ giao dịch đã loại bỏ thông tin cá nhân được giữ để bảo toàn số liệu tổng hợp.",
   },
   {
     id: "quyen-cua-ban",
     heading: "Quyền của bạn",
-    body: "Bạn có thể cập nhật thông tin cá nhân trong phần Cài đặt, điều chỉnh tùy chọn thông báo, hoặc liên hệ hỗ trợ để yêu cầu về dữ liệu của mình.",
+    body: "Bạn có thể cập nhật hồ sơ, điều chỉnh tùy chọn thông báo và gửi yêu cầu xóa trong Tài khoản → Xóa tài khoản của app, hoặc tại https://winwinback.com/xoa-tai-khoan mà không cần cài app. Yêu cầu được xác nhận bằng mã gửi đến email đã xác minh. Nếu còn số dư hoặc quyền lợi đang đối soát, việc đóng tài khoản chờ xử lý để không làm mất tiền của bạn; bạn có thể hủy yêu cầu trước khi hoàn tất. Hệ thống gửi email khi việc xóa hoàn tất. Bạn cũng có thể liên hệ hỗ trợ để yêu cầu về dữ liệu của mình.",
   },
 ];
 

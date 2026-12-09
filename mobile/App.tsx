@@ -1,5 +1,5 @@
 import "./global.css";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { NavigationContainer, DefaultTheme } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -45,6 +45,8 @@ import { LaunchScreen } from "./src/LaunchScreen";
 import { useReducedMotion } from "./src/useReducedMotion";
 import { PushProvider } from "./src/PushNotifications";
 import { pushNavigation } from "./src/push-navigation";
+import { IncomingShareProvider, useIncomingProduct } from "./src/IncomingShareProvider";
+import { isIncomingShareUrl } from "./src/incoming-share";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 WebBrowser.maybeCompleteAuthSession();
@@ -101,6 +103,13 @@ function CustomerNavigator() {
 function AppContent() {
   const reducedMotion = useReducedMotion();
   const session = authClient.useSession();
+  const { pending: incoming } = useIncomingProduct();
+  const userId = session.data?.user.id;
+  const openIncoming = useCallback(() => {
+    if (incoming && userId && pushNavigation.isReady())
+      pushNavigation.navigate("Customer", { screen: "Overview" });
+  }, [incoming, userId]);
+  useEffect(openIncoming, [openIncoming]);
   const [sessionChecked, setSessionChecked] = useState(false);
   // Latch the first resolved session before committing its screen. Later
   // anonymous-session revalidation must not unmount an in-progress auth form.
@@ -134,7 +143,16 @@ function AppContent() {
         <Button title="Thử lại" onPress={() => void session.refetch()} />
       </View>
     );
-  if (!session.data) return <AuthScreen />;
+  if (!session.data) return (
+    <View style={{ flex: 1 }}>
+      {incoming && (
+        <View className="px-5 pt-3">
+          <Notice success="Đăng nhập để kiểm tra link bạn vừa chia sẻ." />
+        </View>
+      )}
+      <AuthScreen />
+    </View>
+  );
   return (
     <ResourceProvider
       key={session.data.user.id}
@@ -147,9 +165,20 @@ function AppContent() {
         >
           <NavigationContainer<RootStack>
             ref={pushNavigation}
+            onReady={openIncoming}
             theme={theme}
             linking={{
               prefixes: ["winwinback://", Linking.createURL("/")],
+              async getInitialURL() {
+                const url = await Linking.getInitialURL();
+                return isIncomingShareUrl(url) ? null : url;
+              },
+              subscribe(listener) {
+                const subscription = Linking.addEventListener("url", ({ url }) => {
+                  if (!isIncomingShareUrl(url)) listener(url);
+                });
+                return () => subscription.remove();
+              },
               config: {
                 screens: {
                   Customer: {
@@ -246,7 +275,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <AppContent />
+      <IncomingShareProvider>
+        <AppContent />
+      </IncomingShareProvider>
     </SafeAreaProvider>
   );
 }

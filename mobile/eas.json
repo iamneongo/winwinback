@@ -8,9 +8,18 @@
       "android": { "buildType": "apk" }
     },
     "production": {
+      "distribution": "store",
+      "developmentClient": false,
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_API_URL": "https://winwinback.com" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://winwinback.com" },
+      "android": { "buildType": "app-bundle" },
+      "ios": { "simulator": false }
     }
   },
-  "submit": { "production": {} }
+  "submit": {
+    "production": {
+      "ios": { "ascAppId": "6844854304", "appleTeamId": "CGX8JUD58P" },
+      "android": { "track": "internal", "releaseStatus": "draft" }
+    }
+  }
 }

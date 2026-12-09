@@ -15,6 +15,19 @@ test("remote preview and production builds declare the established HTTPS backend
     );
 });
 
+test("incoming shares register only text/URLs on both platforms and use the app identity", () => {
+  const config = JSON.parse(readFileSync(new URL("../app.json", import.meta.url), "utf8")).expo;
+  const sharing = config.plugins.find((plugin: unknown) => Array.isArray(plugin) && plugin[0] === "expo-sharing")[1];
+  assert.equal(sharing.android.enabled, true);
+  assert.deepEqual(sharing.android.singleShareMimeTypes, ["text/plain", "text/uri-list"]);
+  assert.equal(sharing.android.multipleShareMimeTypes, undefined);
+  assert.equal(sharing.ios.enabled, true);
+  assert.equal(sharing.ios.appGroupId, `group.${config.ios.bundleIdentifier}`);
+  assert.equal(sharing.ios.extensionBundleIdentifier, `${config.ios.bundleIdentifier}.ShareExtension`);
+  assert.equal(sharing.ios.activationRule.supportsText, true);
+  assert.equal(sharing.ios.activationRule.supportsWebUrlWithMaxCount, 1);
+});
+
 test("missing Firebase config fails Android production early without blocking iOS", () => {
   const keys = [
     "GOOGLE_SERVICES_JSON",
